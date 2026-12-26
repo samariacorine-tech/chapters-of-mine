@@ -21,9 +21,12 @@ Calendar with month, week and day views; appointments, birthdays, anniversaries,
 ## Phase 3 (version 0.4)
 My Journal: notebook pages in seven kinds (diary, free writing, guided reflection, gratitude, accomplishment, difficult moment, lesson learned) with guided prompts, mood, lined, dotted, grid or blank paper, favorites, photos and files; search, filter by kind and mood, sort; print or save as PDF (one entry or the filtered list); asks before discarding unsaved writing. My Files: folders and subfolders, import, rename, move, delete (with a summary of what goes and which attachments it affects), search, image thumbnails, viewer for photos, PDFs, text, audio and video, storage use. Any saved file can be attached to events and journal entries. Journal pages appear on Home and in the Calendar's day view.
 
+## Phase 4 (version 0.5)
+Wellness: period start and end, history with period and cycle lengths, daily mood, energy, flow, symptoms and notes (saved as you tap), a cycle ring, and the next period and fertile window shown as estimates (averages of up to six recent cycles, 28 days until there are two periods; not medical advice or birth control). Privacy: small unlabeled period marks on the Calendar (can be turned off) and no cycle details on Home unless turned on. Nutrition: breakfast, lunch, dinner and snacks with portion, ingredients, optional calories and macros, notes and food photos; water glasses; optional goals; daily totals and a seven-day chart. Meals and water show in the Calendar's day view and on Home.
+
 ## Files
 - `index.html`, `manifest.webmanifest`, `sw.js` (offline copy; bump VERSION on every release)
 - `css/` styles and bundled fonts (SIL Open Font License)
 - `js/themes.js` theme engine, `js/textures.js` drawn cheetah, leather, linen and cover art
-- `js/store.js` on-device storage (settings, records, attachment files), `js/calendar.js` events, categories and repeats, `js/alerts.js` event alerts, `js/ics.js` calendar files, `js/backup.js` backup and restore, `js/journal.js` journal entries, `js/files.js` folders and files, `js/print.js` printing, `js/state.js` app state, `js/featured.js` featured study
-- `js/ui/` binder shell, Home, Calendar, event editor, Journal, entry editor, My Files, shared attachments, featured study card and editor, Settings, chapter pages, dialogs
+- `js/store.js` on-device storage (settings, records, attachment files), `js/calendar.js` events, categories and repeats, `js/alerts.js` event alerts, `js/ics.js` calendar files, `js/backup.js` backup and restore, `js/journal.js` journal entries, `js/files.js` folders and files, `js/print.js` printing, `js/wellness.js` cycle and daily logs, `js/nutrition.js` meals and water, `js/state.js` app state, `js/featured.js` featured study
+- `js/ui/` binder shell, Home, Calendar, event editor, Journal, entry editor, My Files, Wellness, Nutrition, shared attachments, featured study card and editor, Settings, chapter pages, dialogs

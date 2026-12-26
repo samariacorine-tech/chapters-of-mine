@@ -159,7 +159,7 @@ async function confirmDelete(kind, item) {
     if (s.files) inside.push(`${s.files} ${s.files === 1 ? 'file' : 'files'}`);
     parts.push(inside.length ? `Everything inside it (${inside.join(' and ')}) will be deleted too.` : 'The folder is empty.');
   }
-  if (s.refs) parts.push(`${s.refs === 1 ? 'One event or journal entry uses' : `${s.refs} events or journal entries use`} ${kind === 'folder' ? 'these files' : 'this file'}; ${s.refs === 1 ? 'it' : 'they'} will lose the attachment.`);
+  if (s.refs) parts.push(`${s.refs === 1 ? 'One event, entry or meal uses' : `${s.refs} events, entries or meals use`} ${kind === 'folder' ? 'these files' : 'this file'}; ${s.refs === 1 ? 'it' : 'they'} will lose the attachment.`);
   parts.push('This cannot be undone.');
   const ok = await confirmDialog({ title: `Delete \u201C${item.name}\u201D?`, message: parts.join(' ') });
   if (!ok) return;

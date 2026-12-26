@@ -8,6 +8,9 @@ import { entriesOn } from '../journal.js';
 import { entryCard } from './journal.js';
 import { openEntryEditor } from './entry-editor.js';
 import { journal } from '../journal.js';
+import { wellness, periodOn, estimatedDays, logOn, MOODS as WMOODS, cycleNow } from '../wellness.js';
+import { mealsOn, waterOn, MEALS, nutrition } from '../nutrition.js';
+import { openMealEditor, waterGlasses, handleWaterClick } from './nutrition.js';
 
 const VIEWS = { month: 'Month', week: 'Week', day: 'Day' };
 
@@ -81,10 +84,36 @@ function dayPanel(sel, cats) {
       </div>
       ${items.length ? `<div class="agenda">${items.map(o => agendaItem(o)).join('')}</div>`
         : `<p class="empty">Nothing planned${isToday ? ' today' : ' for this day'}.</p>`}
+      ${wellnessLine(iso)}
+      ${mealsBlock(iso)}
       ${pages.length ? `<p class="eyebrow soft">Journal</p><div class="jlist compact">${pages.map(entryCard).join('')}</div>` : ''}
       <button class="text-btn day-write" data-write="${iso}">${icon('pencil', 16)} ${pages.length ? 'Write another page for this day' : 'Write a journal page for this day'}</button>
-      <p class="day-note">Meals, workouts and wellness notes for this day will gather here as those chapters open.</p>
+      <p class="day-note">Workouts will gather here when the Fitness chapter opens.</p>
     </section>`;
+}
+
+/** A short, private wellness note for the day (only when shown on the Calendar). */
+function wellnessLine(iso) {
+  if (!wellness.settings.showOnCalendar) return '';
+  const p = periodOn(iso);
+  const log = logOn(iso);
+  const parts = [];
+  if (p) parts.push(`Period day ${Math.round((parseLocalDate(iso) - parseLocalDate(p.start)) / 86400000) + 1}`);
+  else if (estimatedDays(iso, iso).has(iso)) parts.push('Period may start (estimate)');
+  if (log?.mood) parts.push(`${WMOODS[log.mood].face} ${WMOODS[log.mood].name}`);
+  if (log?.energy) parts.push(`energy ${log.energy} of 5`);
+  if (!parts.length) return '';
+  return `<button class="day-well" data-go="wellness">${icon('leaf', 16)} ${esc(parts.join(' \u00B7 '))}</button>`;
+}
+
+function mealsBlock(iso) {
+  const meals = mealsOn(iso);
+  const water = waterOn(iso);
+  if (!meals.length && !water) return '';
+  const cal = meals.reduce((a, m) => a + (m.calories || 0), 0);
+  return `
+    <p class="eyebrow soft">Meals${cal && nutrition.settings.showMacros ? ` \u00B7 ${cal.toLocaleString()} calories` : ''}${water ? ` \u00B7 ${water} ${water === 1 ? 'glass' : 'glasses'} of water` : ''}</p>
+    ${meals.length ? `<div class="day-meals">${meals.map(m => `<button class="day-meal" data-meal="${esc(m.id)}"><small>${esc(MEALS[m.mealType].name)}</small> ${esc(m.name || MEALS[m.mealType].name)}</button>`).join('')}</div>` : ''}`;
 }
 
 function monthView(sel, cats) {
@@ -96,6 +125,8 @@ function monthView(sel, cats) {
   for (const o of all) { if (!byDate.has(o.date)) byDate.set(o.date, []); byDate.get(o.date).push(o); }
   const today = localISODate();
   const selIso = localISODate(sel);
+  const showCycle = wellness.settings.showOnCalendar;
+  const estimated = showCycle ? estimatedDays(localISODate(start), localISODate(end)) : new Set();
   const names = Array.from({ length: 7 }, (_, i) => fmt(addDays(start, i), { weekday: 'short' }));
   let cells = '';
   for (let i = 0; i < 42; i++) {
@@ -108,6 +139,7 @@ function monthView(sel, cats) {
         aria-label="${esc(fmt(d, { weekday: 'long', month: 'long', day: 'numeric' }))}${list.length ? `, ${list.length} ${list.length === 1 ? 'event' : 'events'}` : ''}" ${iso === selIso ? 'aria-current="date"' : ''}>
         <span class="mnum">${d.getDate()}</span>
         <span class="mchips">${list.slice(0, 3).map(o => `<span class="mchip${o.done ? ' done' : ''}" style="--ev:${esc(colorOf(o.event))}">${esc(o.event.title || 'Untitled')}</span>`).join('')}${list.length > 3 ? `<span class="mmore">+${list.length - 3} more</span>` : ''}</span>
+        ${showCycle && periodOn(iso) ? '<span class="mcycle" aria-hidden="true"></span>' : estimated.has(iso) ? '<span class="mcycle est" aria-hidden="true"></span>' : ''}
         <span class="mdots" aria-hidden="true">${list.slice(0, 4).map(o => `<i style="background:${esc(colorOf(o.event))}"></i>`).join('')}</span>
       </button>`;
   }
@@ -251,6 +283,9 @@ export function bind(root) {
     } else if (b.dataset.ev) {
       const ev = cal.events.find(x => x.id === b.dataset.ev);
       if (ev) openEventEditor(ev, b.dataset.date);
+    } else if (b.dataset.meal) {
+      const m = nutrition.meals.find(x => x.id === b.dataset.meal);
+      if (m) openMealEditor(m);
     } else if (b.dataset.write) {
       openEntryEditor(null, { date: b.dataset.write });
     } else if (b.dataset.entry) {

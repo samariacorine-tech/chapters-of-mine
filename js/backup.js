@@ -40,6 +40,9 @@ export function summarize(data) {
     files: (data.blobs || []).length,
     entries: count('journal'),
     folders: count('folder'),
+    meals: count('meal'),
+    periods: count('period'),
+    wellnessDays: count('wellness'),
     studies: (data.kv?.featuredStudyPast?.length || 0) + (data.kv?.featuredStudy ? 1 : 0)
   };
 }

@@ -3,6 +3,7 @@ import * as store from './store.js';
 import { uid } from './util.js';
 import { cal, saveEvent } from './calendar.js';
 import { journal, saveEntry } from './journal.js';
+import { nutrition, saveMeal } from './nutrition.js';
 
 export const library = { folders: [], files: [], loaded: false };
 export const MAX_FILE = 50 * 1024 * 1024;
@@ -95,7 +96,8 @@ export async function moveItem(kind, id, targetId) {
 export function referencesTo(fileId) {
   return [
     ...cal.events.filter(e => e.attachments.some(a => a.id === fileId)).map(e => ({ kind: 'event', record: e })),
-    ...journal.entries.filter(e => e.attachments.some(a => a.id === fileId)).map(e => ({ kind: 'journal', record: e }))
+    ...journal.entries.filter(e => e.attachments.some(a => a.id === fileId)).map(e => ({ kind: 'journal', record: e })),
+    ...nutrition.meals.filter(e => e.attachments.some(a => a.id === fileId)).map(e => ({ kind: 'meal', record: e }))
   ];
 }
 
@@ -103,6 +105,7 @@ async function updateReferences(fileId, change) {
   for (const ref of referencesTo(fileId)) {
     const attachments = ref.record.attachments.map(a => a.id === fileId ? change(a) : a).filter(Boolean);
     if (ref.kind === 'event') await saveEvent({ ...ref.record, attachments });
+    else if (ref.kind === 'meal') await saveMeal({ ...ref.record, attachments });
     else await saveEntry({ ...ref.record, attachments });
   }
 }

@@ -8,8 +8,10 @@ import * as chapter from './chapter.js';
 import * as calendar from './calendar.js';
 import * as journalScreen from './journal.js';
 import * as files from './files.js';
+import * as wellnessScreen from './wellness.js';
+import * as nutritionScreen from './nutrition.js';
 
-const screens = { home, settings, calendar, journal: journalScreen, files };
+const screens = { home, settings, calendar, journal: journalScreen, files, wellness: wellnessScreen, nutrition: nutritionScreen };
 const screenFor = id => screens[id] || chapter;
 
 const SIDEBAR_MODES = { expanded: 'Labeled Tabs', compact: 'Icons Only', hidden: 'Hidden' };

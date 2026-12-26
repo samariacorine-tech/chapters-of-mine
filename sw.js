@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the device so it opens without internet.
 // Your entries are not here: they live in the app's own storage on the device.
-const VERSION = 'chapters-v0.4.0';
+const VERSION = 'chapters-v0.5.0';
 const SHELL = [
   './',
   'index.html',
@@ -23,6 +23,8 @@ const SHELL = [
   'js/journal.js',
   'js/files.js',
   'js/print.js',
+  'js/wellness.js',
+  'js/nutrition.js',
   'js/ui/shell.js',
   'js/ui/home.js',
   'js/ui/featured-ui.js',
@@ -35,6 +37,8 @@ const SHELL = [
   'js/ui/journal.js',
   'js/ui/entry-editor.js',
   'js/ui/files.js',
+  'js/ui/wellness.js',
+  'js/ui/nutrition.js',
   'icons/icon-180.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
