@@ -11,6 +11,9 @@ import { journal } from '../journal.js';
 import { wellness, periodOn, estimatedDays, logOn, MOODS as WMOODS, cycleNow } from '../wellness.js';
 import { mealsOn, waterOn, MEALS, nutrition } from '../nutrition.js';
 import { openMealEditor, waterGlasses, handleWaterClick } from './nutrition.js';
+import { fitness, routinesOn, workoutsOn, workoutSummary } from '../fitness.js';
+import { openWorkout } from './workout.js';
+import { beginWorkout } from './fitness.js';
 
 const VIEWS = { month: 'Month', week: 'Week', day: 'Day' };
 
@@ -88,7 +91,7 @@ function dayPanel(sel, cats) {
       ${mealsBlock(iso)}
       ${pages.length ? `<p class="eyebrow soft">Journal</p><div class="jlist compact">${pages.map(entryCard).join('')}</div>` : ''}
       <button class="text-btn day-write" data-write="${iso}">${icon('pencil', 16)} ${pages.length ? 'Write another page for this day' : 'Write a journal page for this day'}</button>
-      <p class="day-note">Workouts will gather here when the Fitness chapter opens.</p>
+      ${fitnessBlock(iso)}
     </section>`;
 }
 
@@ -104,6 +107,21 @@ function wellnessLine(iso) {
   if (log?.energy) parts.push(`energy ${log.energy} of 5`);
   if (!parts.length) return '';
   return `<button class="day-well" data-go="wellness">${icon('leaf', 16)} ${esc(parts.join(' \u00B7 '))}</button>`;
+}
+
+function fitnessBlock(iso) {
+  const done = workoutsOn(iso);
+  const today = localISODate();
+  const planned = iso >= today ? routinesOn(iso).filter(r => !done.some(w => w.routineId === r.id)) : [];
+  if (!done.length && !planned.length) return '';
+  return `
+    <p class="eyebrow soft">Fitness</p>
+    <div class="day-meals">
+      ${done.map(w => { const s = workoutSummary(w); return `<button class="day-meal" data-workout="${esc(w.id)}"><small>${w.finishedAt ? 'Done' : 'In progress'}</small> ${esc(w.name)} \u00B7 ${s.sets} ${s.sets === 1 ? 'set' : 'sets'}</button>`; }).join('')}
+      ${planned.map(r => iso === today
+        ? `<button class="day-meal" data-start-routine="${esc(r.id)}"><small>Planned</small> ${esc(r.name)} \u00B7 Start</button>`
+        : `<button class="day-meal" data-go="fitness"><small>Planned</small> ${esc(r.name)}</button>`).join('')}
+    </div>`;
 }
 
 function mealsBlock(iso) {
@@ -283,6 +301,11 @@ export function bind(root) {
     } else if (b.dataset.ev) {
       const ev = cal.events.find(x => x.id === b.dataset.ev);
       if (ev) openEventEditor(ev, b.dataset.date);
+    } else if (b.dataset.workout) {
+      const w = fitness.workouts.find(x => x.id === b.dataset.workout);
+      if (w) openWorkout(w);
+    } else if (b.dataset.startRoutine) {
+      beginWorkout(fitness.routines.find(r => r.id === b.dataset.startRoutine));
     } else if (b.dataset.meal) {
       const m = nutrition.meals.find(x => x.id === b.dataset.meal);
       if (m) openMealEditor(m);

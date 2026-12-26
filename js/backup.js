@@ -43,6 +43,9 @@ export function summarize(data) {
     meals: count('meal'),
     periods: count('period'),
     wellnessDays: count('wellness'),
+    routines: count('routine'),
+    workouts: count('workout'),
+    exercises: count('exercise'),
     studies: (data.kv?.featuredStudyPast?.length || 0) + (data.kv?.featuredStudy ? 1 : 0)
   };
 }

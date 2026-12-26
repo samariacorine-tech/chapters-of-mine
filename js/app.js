@@ -11,6 +11,7 @@ import { loadJournal } from './journal.js';
 import { loadFiles } from './files.js';
 import { loadWellness } from './wellness.js';
 import { loadNutrition } from './nutrition.js';
+import { loadFitness } from './fitness.js';
 import { esc } from './util.js';
 import { icon } from './sections.js';
 
@@ -58,7 +59,7 @@ function draw(opts = {}) {
 async function start() {
   onTheme(applyTheme);
   onRender(draw);
-  await Promise.all([loadPrefs(), featured.load(), loadCalendar(), loadJournal(), loadFiles(), loadWellness(), loadNutrition()]);
+  await Promise.all([loadPrefs(), featured.load(), loadCalendar(), loadJournal(), loadFiles(), loadWellness(), loadNutrition(), loadFitness()]);
   state.ui.installTipHidden = await storeGet('installTipHidden', false);
   state.ui.lastBackup = await storeGet('lastBackup', null);
   applyTheme();

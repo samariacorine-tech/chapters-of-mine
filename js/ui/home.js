@@ -16,6 +16,9 @@ import { localISODate } from '../util.js';
 import { wellness, cycleNow, logOn } from '../wellness.js';
 import { nutrition, mealsOn, totals } from '../nutrition.js';
 import { waterGlasses, handleWaterClick, openMealEditor } from './nutrition.js';
+import { fitness, routinesOn, workoutsOn, workoutSummary, unfinished, weekly } from '../fitness.js';
+import { beginWorkout } from './fitness.js';
+import { openWorkout } from './workout.js';
 
 const OVERVIEW = [
   { id: 'appointments', title: "Today's Appointments", icon: 'clock', section: 'calendar' },
@@ -23,7 +26,7 @@ const OVERVIEW = [
   { id: 'special', title: 'Upcoming Special Dates', icon: 'gift', section: 'calendar' },
   { id: 'journal', title: "Today's Journal", icon: 'pencil', section: 'journal' },
   { id: 'wellness', title: 'Wellness Today', icon: 'leaf', section: 'wellness' },
-  { title: 'Workout Schedule', icon: 'dumbbell', detail: "Today's planned routine and your recent progress.", section: 'fitness' },
+  { id: 'fitness', title: 'Workout Schedule', icon: 'dumbbell', section: 'fitness' },
   { id: 'nutrition', title: 'Nutrition', icon: 'cup', section: 'nutrition' }
 ];
 
@@ -84,6 +87,21 @@ function liveCard(item) {
     const meals = mealsOn(iso);
     const summary = meals.length ? `${meals.length} ${meals.length === 1 ? 'meal' : 'meals'} logged${t.calories != null && nutrition.settings.showMacros ? ` \u00B7 ${t.calories.toLocaleString()} calories` : ''}` : 'No meals logged yet today.';
     return { raw: `<span class="ov-detail">${esc(summary)}</span>${waterGlasses(iso, 'small')}` };
+  }
+  if (item.id === 'fitness') {
+    const iso = localISODate(today);
+    const done = workoutsOn(iso).filter(w => w.finishedAt);
+    const planned = routinesOn(iso).filter(r => !done.some(w => w.routineId === r.id));
+    const open = unfinished();
+    const lines = [];
+    if (open) lines.push(`<li class="ov-line" style="--ev:var(--accent)"><i></i><button class="ov-ev" data-workout="${esc(open.id)}"><span>${esc(open.name)}</span><small>In progress \u00B7 tap to continue</small></button></li>`);
+    for (const w of done) { const s = workoutSummary(w); lines.push(`<li class="ov-line done" style="--ev:var(--accent)"><i></i><button class="ov-ev" data-workout="${esc(w.id)}"><span>${esc(w.name)}</span><small>Done \u00B7 ${s.sets} ${s.sets === 1 ? 'set' : 'sets'}</small></button></li>`); }
+    for (const r of planned) if (!open || open.routineId !== r.id) lines.push(`<li class="ov-line" style="--ev:var(--accent)"><i></i><button class="ov-ev" data-start-routine="${esc(r.id)}"><span>${esc(r.name)}</span><small>Planned today \u00B7 tap to start</small></button></li>`);
+    if (!lines.length) {
+      const wk = weekly(1)[0];
+      return { empty: fitness.routines.length ? `Rest day. ${wk.workouts} ${wk.workouts === 1 ? 'workout' : 'workouts'} so far this week.` : 'Build a weekly routine to see it here each day.' };
+    }
+    return { html: lines.slice(0, 4).join(''), more: lines.length - 4 };
   }
   if (item.id === 'journal') {
     const pages = entriesOn(localISODate(today));
@@ -166,7 +184,7 @@ export function render() {
           <div class="ov-card live" style="${style}">
             <span class="ov-top">
               <span class="ov-icon">${icon(item.icon, 19)}</span>
-              ${item.id === 'wellness' ? '' : item.id === 'nutrition' ? `<button class="text-btn small" data-add-meal-home aria-label="Add a meal">${icon('plus', 16)}</button>` : item.id === 'journal' ? `<button class="text-btn small" data-write-today aria-label="Write today's page">${icon('plus', 16)}</button>` : `<button class="text-btn small" data-new-kind="${item.id === 'special' ? 'birthday' : item.id === 'reminders' ? 'reminder' : 'appointment'}" aria-label="Add to ${esc(item.title)}">${icon('plus', 16)}</button>`}
+              ${item.id === 'wellness' ? '' : item.id === 'fitness' ? `<button class="text-btn small" data-start-home aria-label="Start a workout">${icon('plus', 16)}</button>` : item.id === 'nutrition' ? `<button class="text-btn small" data-add-meal-home aria-label="Add a meal">${icon('plus', 16)}</button>` : item.id === 'journal' ? `<button class="text-btn small" data-write-today aria-label="Write today's page">${icon('plus', 16)}</button>` : `<button class="text-btn small" data-new-kind="${item.id === 'special' ? 'birthday' : item.id === 'reminders' ? 'reminder' : 'appointment'}" aria-label="Add to ${esc(item.title)}">${icon('plus', 16)}</button>`}
             </span>
             <strong>${esc(item.title)}</strong>
             ${live.raw ? live.raw : live.html ? `<ul class="ov-list">${live.html}</ul>` : `<span class="ov-detail">${esc(live.empty)}</span>`}
@@ -200,6 +218,9 @@ export function bind(root) {
     if (!b) return;
     if (b.dataset.done) { await toggleDone(b.dataset.done, b.dataset.date); rerender({ keepScroll: true }); }
     else if (b.dataset.ev) { const ev = cal.events.find(x => x.id === b.dataset.ev); if (ev) openEventEditor(ev, b.dataset.date); }
+    else if (b.dataset.workout) { const w = fitness.workouts.find(x => x.id === b.dataset.workout); if (w) openWorkout(w); }
+    else if (b.dataset.startRoutine) beginWorkout(fitness.routines.find(r => r.id === b.dataset.startRoutine));
+    else if (b.hasAttribute('data-start-home')) beginWorkout(null);
     else if (b.dataset.entry) { const en = journal.entries.find(x => x.id === b.dataset.entry); if (en) openEntryEditor(en); }
     else if (b.hasAttribute('data-write-today')) openEntryEditor(null, {});
     else if (await handleWaterClick(b)) rerender({ keepScroll: true });
