@@ -182,7 +182,7 @@ export function render() {
         ${notificationsSupported() ? `<div class="set-row"><span>Device notifications</span>${Notification.permission === 'granted' ? '<span class="soft">Allowed</span>' : Notification.permission === 'denied' ? '<span class="soft">Turned off in device Settings</span>' : '<button class="btn small" data-action="notify">Allow</button>'}</div>` : ''}`)}
 
       <button class="btn danger-outline" data-action="restore-defaults">Restore Default Appearance</button>
-      <p class="version">Chapters of Mine &middot; Version 0.9 (Phase 7: App Lock)</p>
+      <p class="version">Chapters of Mine &middot; Version 1.0 (Phase 8: Today)</p>
     </section>`;
 }
 
@@ -264,7 +264,7 @@ const summaryText = s => {
   return parts.join(', ') + ' and your settings';
 };
 
-function openBackupSheet() {
+export function openBackupSheet() {
   openSheet({
     title: 'Make a Backup',
     build(sheet, close) {

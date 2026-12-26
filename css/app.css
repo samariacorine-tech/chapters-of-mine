@@ -1162,3 +1162,80 @@ body.privacy::after { content: ""; position: fixed; inset: 0; z-index: 60; backg
 @media (max-height: 640px) { .key { width: 60px; height: 60px; } .keypad { grid-template-columns: repeat(3, 60px); gap: 10px 18px; } }
 .menu-quick .menu-lock { grid-column: 1 / -1; }
 .welcome-name { display: grid; gap: 12px; }
+.backup-tip-actions { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
+@media (max-width: 700px) {
+  .backup-tip { flex-wrap: wrap; }
+  .backup-tip p { flex: 1 1 calc(100% - 60px); }
+  .backup-tip-actions { flex: 1 1 100%; flex-direction: row; justify-content: space-between; }
+}
+
+/* ---------- Today (widget board) ---------- */
+.today-head { grid-template-columns: 1fr auto; align-items: end; }
+.today-settings { display: grid; gap: 8px; padding: 16px 18px; border-radius: 20px; margin-bottom: 20px; }
+.today-settings-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.tw-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; grid-auto-flow: dense; }
+.tw { position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 168px; padding: 18px 18px 16px; border-radius: 24px; overflow: hidden;
+  background: color-mix(in srgb, var(--paper) 88%, var(--tab) 12%); border: 1px solid color-mix(in srgb, var(--tab) 30%, transparent); box-shadow: 0 6px 18px rgba(0, 0, 0, .07); }
+.tw::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5px; background: var(--tab); }
+.tw-s { grid-column: span 1; }
+.tw-m { grid-column: span 2; }
+.tw-l { grid-column: span 4; }
+.tw-head { display: flex; align-items: center; gap: 8px; }
+.tw-head h3 { flex: 1; margin: 0; font-family: var(--font-head); font-weight: 600; font-size: 1.08rem; line-height: 1.2; }
+.tw-icon { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--tab); }
+.tw-open { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-soft); }
+.tw-body { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tw-body > .btn { align-self: flex-start; }
+.tw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.tw-row { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.tw-row.done .tw-ev span { text-decoration: line-through; opacity: .6; }
+.tw-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--ev); margin: 0 6px; }
+.tw-ev { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; padding: 4px 0; }
+.tw-ev span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.tw-ev small, .tw-sub, .tw-more { color: var(--ink-soft); font-size: .84rem; margin: 0; }
+.tw-empty { color: var(--ink-soft); margin: 0; }
+.tw-empty .ic { vertical-align: -2px; }
+.tw-big { margin: 0; font: 600 1.9rem/1.1 var(--font-head); }
+.tw-month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.tw-month b { font-size: .7rem; font-weight: 600; color: var(--ink-soft); padding-bottom: 2px; }
+.tw-day { position: relative; aspect-ratio: 1; max-height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: .86rem; }
+.tw-month.big .tw-day { max-height: 54px; font-size: 1rem; }
+.tw-day i { position: absolute; bottom: 3px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; }
+.tw-day.today { background: var(--accent); color: #fff; font-weight: 700; }
+.tw-day.today i { background: #fff !important; }
+.tw-scripture { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.tw-ref { font-size: .78rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.tw-scripture strong { font: 600 1.25rem/1.2 var(--font-head); }
+.tw-scripture q { font-family: var(--font-head); font-style: italic; font-size: 1.02rem; line-height: 1.45; quotes: "\201C" "\201D"; }
+.tw-scripture small { color: var(--ink-soft); }
+.tw-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.tw-wday { display: grid; justify-items: center; gap: 4px; font-size: .78rem; }
+.tw-wday b { font-weight: 600; color: var(--ink-soft); }
+.tw-wday i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 1.5px dashed color-mix(in srgb, var(--ink) 25%, transparent); }
+.tw-wday.planned i { border: 1.5px solid var(--tab); }
+.tw-wday.done i { background: var(--tab); border-color: var(--tab); color: #fff; }
+.tw-wday.today b { color: var(--accent); }
+.tw-wday small { font-size: .68rem; color: var(--ink-soft); line-height: 1.2; overflow-wrap: anywhere; }
+.tw .todo-list.compact { gap: 2px; }
+.tw.editing { outline: 2px dashed color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: -6px; }
+.tw.editing .tw-body { pointer-events: none; opacity: .55; }
+.tw-edit { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--rule); }
+.tw-edit .segmented { flex: 1; min-width: 0; }
+.tw-edit .segmented button { padding: 6px 8px; font-size: .78rem; }
+.round-btn.danger { color: #B3261E; }
+.round-btn:disabled { opacity: .3; }
+.tw-none { text-align: center; padding: 40px 0; display: grid; justify-items: center; gap: 12px; }
+.today-note { margin-top: 26px; }
+.add-card-list { display: grid; gap: 10px; }
+.add-card { display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.add-card > span:nth-child(2) { flex: 1; display: grid; gap: 2px; }
+.add-card small { color: var(--ink-soft); font-size: .84rem; }
+@media (max-width: 1000px) { .tw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tw-l { grid-column: span 2; } }
+@media (max-width: 700px) {
+  .tw-grid { gap: 12px; }
+  .tw { padding: 14px 14px 12px; min-height: 140px; border-radius: 20px; }
+  .tw-m, .tw-l { grid-column: span 2; }
+  .today-head { grid-template-columns: 1fr; }
+  .today-head .btn { justify-self: start; }
+  .tw-edit .segmented { order: 5; flex-basis: 100%; }
+}

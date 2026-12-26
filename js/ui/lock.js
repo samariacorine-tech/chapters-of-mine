@@ -134,7 +134,7 @@ async function forgot() {
   openSheet({
     title: 'Erase everything?',
     build(sheet, close) {
-      sheet.insertAdjacentHTML('beforeend', `
+      sheet.querySelector('.sheet-body').insertAdjacentHTML('beforeend', `
         <p>Type <strong>ERASE</strong> to erase every entry, list, file and setting on this device.</p>
         <label class="field"><span class="sr">Type ERASE</span><input id="erase-word" autocapitalize="characters" autocomplete="off" placeholder="ERASE"></label>
         <div class="event-actions"><button class="btn danger" data-erase disabled>Erase Everything</button></div>`);
@@ -170,7 +170,7 @@ export function openPasscodeSheet({ change = false, onDone } = {}) {
     title: change ? 'Change Passcode' : 'Turn On App Lock',
     build(sheet, close) {
       const draw = () => {
-        const body = sheet.querySelector('.pass-body') || sheet.appendChild(Object.assign(document.createElement('div'), { className: 'pass-body' }));
+        const body = sheet.querySelector('.pass-body') || sheet.querySelector('.sheet-body').appendChild(Object.assign(document.createElement('div'), { className: 'pass-body' }));
         body.innerHTML = `
           ${change ? passField('pc-current', 'Current passcode', security.kind) : '<p class="field-note">Choose a passcode you will remember. It is never saved as you type it, so it cannot be looked up or recovered.</p>'}
           <p class="field-label">Type of passcode</p>
@@ -211,7 +211,7 @@ export function openTurnOffSheet({ onDone } = {}) {
   openSheet({
     title: 'Turn Off App Lock',
     build(sheet, close) {
-      sheet.insertAdjacentHTML('beforeend', `
+      sheet.querySelector('.sheet-body').insertAdjacentHTML('beforeend', `
         <p class="field-note">Anyone holding this device will be able to open Chapters of Mine.</p>
         ${passField('off-pass', 'Passcode', security.kind)}
         <p class="form-error" id="off-error" role="alert"></p>

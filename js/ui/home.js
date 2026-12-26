@@ -6,6 +6,7 @@ import { featured } from '../featured.js';
 import * as store from '../store.js';
 import { studyCard, openStudyEditor } from './featured-ui.js';
 import { divider } from './chapter.js';
+import { openBackupSheet } from './settings.js';
 import { cal, occurrences, startLabel, colorOf, yearsOn, toggleDone } from '../calendar.js';
 import { openEventEditor } from './event-editor.js';
 import { render as rerender } from '../state.js';
@@ -154,11 +155,36 @@ function installTip() {
     </aside>`;
 }
 
+const BACKUP_EVERY_DAYS = 7;
+const DAY = 86400000;
+
+/** A gentle note on Home once a week has passed without a backup. */
+function backupReminder(now) {
+  const { lastBackup, notebookStarted, backupSnooze } = state.ui;
+  if (backupSnooze && now < new Date(backupSnooze)) return '';
+  const since = new Date(lastBackup || notebookStarted || now);
+  const days = Math.floor((now - since) / DAY);
+  if (days < BACKUP_EVERY_DAYS) return '';
+  const text = lastBackup
+    ? `It has been ${days} days since your last backup.`
+    : 'You have not made a backup yet.';
+  return `
+    <aside class="install-tip backup-tip glass" aria-label="Backup reminder">
+      <span class="install-icon">${icon('shield', 20)}</span>
+      <p><strong>${esc(text)}</strong> Your notebook lives only on this device. A backup saved to iCloud Drive brings everything back if it is ever lost.</p>
+      <span class="backup-tip-actions">
+        <button class="btn small primary" data-action="backup-now">${icon('download', 16)} Back Up Now</button>
+        <button class="text-btn" data-action="backup-later">Remind Me Tomorrow</button>
+      </span>
+    </aside>`;
+}
+
 export function render() {
   const now = new Date();
   const dateLine = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
   return `
     <section class="home">
+      ${backupReminder(now)}
       ${installTip()}
       <header class="home-header">
         <div>
@@ -242,6 +268,13 @@ export function bind(root) {
     else if (b.dataset.newKind) {
       openEventEditor(null, undefined, b.dataset.newKind);
     }
+  });
+  root.querySelector('[data-action="backup-now"]')?.addEventListener('click', () => openBackupSheet());
+  root.querySelector('[data-action="backup-later"]')?.addEventListener('click', e => {
+    const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(4, 0, 0, 0);
+    state.ui.backupSnooze = d.toISOString();
+    store.set('backupSnooze', state.ui.backupSnooze);
+    e.target.closest('.backup-tip')?.remove();
   });
   root.querySelector('[data-action="hide-install"]')?.addEventListener('click', e => {
     state.ui.installTipHidden = true;

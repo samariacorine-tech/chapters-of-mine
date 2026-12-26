@@ -30,6 +30,7 @@ export async function loadPrefs() {
     return;
   }
   state.prefs = normalizePrefs(null);
+  await store.set('notebookStarted', new Date().toISOString()); // the first backup reminder waits a week
   await store.set('prefs', state.prefs); // saved with no name, so this notebook is never mistaken for Samaria's
   state.ui.askName = true; // a brand-new notebook: ask who it belongs to
 }

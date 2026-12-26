@@ -2,6 +2,7 @@
 
 export const SECTIONS = [
   { id: 'home', title: 'Home', phase: 1, motto: 'My Life. My Growth. My Chapters.', icon: 'home', features: [] },
+  { id: 'today', title: 'Today', phase: 8, motto: 'This is the day the Lord has made. (Psalm 118:24)', icon: 'sun', features: [] },
   { id: 'calendar', title: 'Calendar', phase: 2, motto: 'Every day holds a page worth keeping.', icon: 'calendar',
     features: ['Month, week and day views', 'Appointments, birthdays, anniversaries, reminders and deadlines',
       'Recurring events and color-coded categories', 'A daily overview that gathers everything from that date', 'Attachments on any event'] },
@@ -72,6 +73,7 @@ const paths = {
   cart: '<path d="M3.5 5h2l2 10h10l2-7H7"/><circle cx="9.5" cy="18.5" r="1.3"/><circle cx="16.5" cy="18.5" r="1.3"/>',
   bag: '<path d="M6 8h12l-1 11.5H7L6 8Z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/>',
   lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
   face: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1"/><path d="M9 15.5c1.8 1.4 4.2 1.4 6 0"/>',
   backspace: '<path d="M9 5h10a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 19 19H9l-6-7 6-7Z"/><path d="m11.5 9.5 5 5M16.5 9.5l-5 5"/>',
 };

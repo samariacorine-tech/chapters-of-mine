@@ -50,3 +50,11 @@ My Lists: a to-do list for each day (optional times, notes, unfinished tasks can
 - `security` is never put in a backup, and a restore keeps the device's own lock.
 - A brand-new notebook asks for the person's name. Notebooks made before 0.9 keep the name "Samaria".
 - Test: /home/user/tools/lock.js (uses a virtual authenticator for Face ID).
+
+## Phase 8: Today (1.0)
+
+- A "Today" tab after Home: a board of cards that stands in for Home Screen widgets (web apps cannot make real widgets). Cards: Daily Agenda, Monthly Calendar, Upcoming Events, Daily Reminders, Featured Scripture, Workout Schedule, Water, Journal, Wellness, Budget.
+- Edit Cards: add, remove, move, and size (Small, Medium, Large). Saved in kv `todaySettings`. Optional "Open the app to Today".
+- Journal, Wellness and Budget cards hide private details unless "Show private details" is on.
+- Backup reminder on Home once 7 days pass since the last backup (new notebooks: since kv `notebookStarted`; older notebooks are reminded right away). "Remind Me Tomorrow" snoozes (kv `backupSnooze`).
+- Test: /home/user/tools/td.js

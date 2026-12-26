@@ -4,7 +4,7 @@ import { openSheet, toast } from './ui/dialogs.js';
 import { resolve, HEADING_FONTS, BODY_FONTS, TEXT_SIZES, coverInk } from './themes.js';
 import { coverBackground, deskBackground, paperGrain } from './textures.js';
 import { featured } from './featured.js';
-import { requestPersistence, get as storeGet } from './store.js';
+import { requestPersistence, get as storeGet, set as storeSet } from './store.js';
 import { drawApp, bindShell } from './ui/shell.js';
 import { loadCalendar, cal, startLabel } from './calendar.js';
 import { startAlerts } from './alerts.js';
@@ -16,6 +16,7 @@ import { loadFitness } from './fitness.js';
 import { loadPrayers } from './prayer.js';
 import { loadLists } from './lists.js';
 import { loadBudget } from './budget.js';
+import { loadToday, today } from './ui/today.js';
 import { esc } from './util.js';
 import { icon } from './sections.js';
 import { security, loadSecurity } from './lock.js';
@@ -71,7 +72,7 @@ function askName() {
   openSheet({
     title: 'Welcome to Chapters of Mine',
     build(sheet, close) {
-      sheet.insertAdjacentHTML('beforeend', `
+      sheet.querySelector('.sheet-body').insertAdjacentHTML('beforeend', `
         <form class="welcome-name" data-welcome>
           <p>This is your private binder. Everything you write stays on this device.</p>
           <label class="field"><span>What should we call you?</span>
@@ -153,9 +154,16 @@ async function start() {
   await loadSecurity();
   await loadPrefs(); // first, so a brand-new notebook is recognized before anything is saved
   locked = security.enabled; // decided before anything is drawn
-  await Promise.all([featured.load(), loadCalendar(), loadJournal(), loadFiles(), loadWellness(), loadNutrition(), loadFitness(), loadPrayers(), loadLists(), loadBudget()]);
+  await Promise.all([featured.load(), loadCalendar(), loadJournal(), loadFiles(), loadWellness(), loadNutrition(), loadFitness(), loadPrayers(), loadLists(), loadBudget(), loadToday()]);
   state.ui.installTipHidden = await storeGet('installTipHidden', false);
   state.ui.lastBackup = await storeGet('lastBackup', null);
+  state.ui.backupSnooze = await storeGet('backupSnooze', null);
+  state.ui.notebookStarted = await storeGet('notebookStarted', null);
+  if (!state.ui.notebookStarted) {
+    // A notebook from before backup reminders: remind now if it has never been backed up.
+    state.ui.notebookStarted = new Date(0).toISOString();
+    await storeSet('notebookStarted', state.ui.notebookStarted);
+  }
   applyTheme();
   darkQuery.addEventListener('change', () => { if (state.prefs.appearance === 'system') { applyTheme(); draw({ keepScroll: true }); } });
 
@@ -167,7 +175,7 @@ async function start() {
   watchLock();
 
   const initial = location.hash.slice(1);
-  go(initial || 'home');
+  go(initial || (today.startHere ? 'today' : 'home'));
   window.addEventListener('hashchange', () => {
     const id = location.hash.slice(1);
     if (id && id !== state.section) go(id);
