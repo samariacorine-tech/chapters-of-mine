@@ -17,6 +17,7 @@ import { loadPrayers } from './prayer.js';
 import { loadLists } from './lists.js';
 import { loadBudget } from './budget.js';
 import { loadToday, today } from './ui/today.js';
+import { loadBoards } from './board.js';
 import { esc } from './util.js';
 import { icon } from './sections.js';
 import { security, loadSecurity } from './lock.js';
@@ -154,7 +155,7 @@ async function start() {
   await loadSecurity();
   await loadPrefs(); // first, so a brand-new notebook is recognized before anything is saved
   locked = security.enabled; // decided before anything is drawn
-  await Promise.all([featured.load(), loadCalendar(), loadJournal(), loadFiles(), loadWellness(), loadNutrition(), loadFitness(), loadPrayers(), loadLists(), loadBudget(), loadToday()]);
+  await Promise.all([featured.load(), loadCalendar(), loadJournal(), loadFiles(), loadWellness(), loadNutrition(), loadFitness(), loadPrayers(), loadLists(), loadBudget(), loadToday(), loadBoards()]);
   state.ui.installTipHidden = await storeGet('installTipHidden', false);
   state.ui.lastBackup = await storeGet('lastBackup', null);
   state.ui.backupSnooze = await storeGet('backupSnooze', null);

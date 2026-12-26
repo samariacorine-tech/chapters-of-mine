@@ -65,3 +65,11 @@ My Lists: a to-do list for each day (optional times, notes, unfinished tasks can
 - Fixes: calendar day buttons and week dates read the full date to VoiceOver; tab buttons no longer carry a stray aria-checked; the Today card titles are proper headings; safer handling of older wellness data.
 - Nutrition "The Week" now shows calories and water as two separate small charts, each with its own scale and goal line, plus a "Show as a table" view.
 - Backup round trip with every record type and a file: /home/user/tools/rt.js.
+
+## Vision Board (1.1)
+
+- New "Vision Board" tab after My Journal. Several boards; each is one record (type `board`) with items (photo, note, sticker, text) laid out on a 1000 x 700 grid scaled with container query units.
+- Photos are shrunk to 1400 px JPEG before saving (blobs). Stickers are drawn SVG (js/stickers.js) or emoji.
+- Backgrounds (Cream and Gold default, Golden Cork, Ivory Linen, Cream Marble, Blush Silk, Cheetah, Noir and Gold, Espresso Leather), borders (Gold Leaf, Ornate Gold, Double Line, Pearls, Walnut, Cheetah Band, Satin Ribbon, none) and pins (gold, pearl, ruby, washi tape, gold clip, none).
+- Drag to move, corner handles to turn and resize, arrow keys to nudge, Remove with Undo. A Vision Board card can be added to Today.
+- Test: /home/user/tools/vb.js

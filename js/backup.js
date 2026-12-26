@@ -50,6 +50,7 @@ export function summarize(data) {
     todos: count('todo'),
     listItems: count('listitem'),
     paychecks: count('paycheck'),
+    boards: count('board'),
     studies: (data.kv?.featuredStudyPast?.length || 0) + (data.kv?.featuredStudy ? 1 : 0)
   };
 }

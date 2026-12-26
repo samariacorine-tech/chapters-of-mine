@@ -182,7 +182,7 @@ export function render() {
         ${notificationsSupported() ? `<div class="set-row"><span>Device notifications</span>${Notification.permission === 'granted' ? '<span class="soft">Allowed</span>' : Notification.permission === 'denied' ? '<span class="soft">Turned off in device Settings</span>' : '<button class="btn small" data-action="notify">Allow</button>'}</div>` : ''}`)}
 
       <button class="btn danger-outline" data-action="restore-defaults">Restore Default Appearance</button>
-      <p class="version">Chapters of Mine &middot; Version 1.0.1</p>
+      <p class="version">Chapters of Mine &middot; Version 1.1 (Vision Board)</p>
     </section>`;
 }
 
@@ -261,6 +261,7 @@ const summaryText = s => {
   if (s.todos) parts.push(count(s.todos, 'to-do', 'to-dos'));
   if (s.listItems) parts.push(count(s.listItems, 'list item', 'list items'));
   if (s.paychecks) parts.push(count(s.paychecks, 'paycheck', 'paychecks'));
+  if (s.boards) parts.push(count(s.boards, 'vision board', 'vision boards'));
   return parts.join(', ') + ' and your settings';
 };
 

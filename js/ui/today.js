@@ -21,6 +21,8 @@ import { openWorkout } from './workout.js';
 import { openEntryEditor } from './entry-editor.js';
 import { openNotebook } from './bible.js';
 import { openSheet, toast } from './dialogs.js';
+import { boards } from '../board.js';
+import { boardHTML, loadImages } from './board.js';
 
 export const SIZES = { s: 'Small', m: 'Medium', l: 'Large' };
 
@@ -35,6 +37,7 @@ export const CARDS = {
   water: { title: 'Water', icon: 'cup', section: 'nutrition', sizes: ['s', 'm'], about: 'Tap a glass to log water.' },
   journal: { title: 'Journal', icon: 'pencil', section: 'journal', sizes: ['s', 'm'], private: true, about: "A shortcut to today's page." },
   wellness: { title: 'Wellness', icon: 'leaf', section: 'wellness', sizes: ['s', 'm'], private: true, about: 'Whether today is logged.' },
+  board: { title: 'Vision Board', icon: 'pin', section: 'board', sizes: ['m', 'l'], about: 'Your latest vision board, always in view.' },
   budget: { title: 'Budget', icon: 'wallet', section: 'budget', sizes: ['s', 'm'], private: true, about: 'This month’s money plan.' }
 };
 
@@ -199,7 +202,13 @@ function budgetCard(size, now) {
   return `<p class="tw-big">${esc(money(m.income))}</p><p class="tw-sub">${m.left > 0 ? `${esc(money(m.left))} left to plan` : m.left < 0 ? `${esc(money(-m.left))} over plan` : 'Every cent has a job'}</p>${open}`;
 }
 
-const BODY = { agenda, month, upcoming, reminders, scripture, workout, water, journal: journalCard, wellness: wellnessCard, budget: budgetCard };
+function boardCard() {
+  const b = boards.list[0];
+  if (!b) return `<p class="tw-sub">Pin photos, notes and stickers on a vision board.</p><button class="btn small" data-go="board">Make a Board</button>`;
+  return `<button class="tw-board" data-open-board="${esc(b.id)}" aria-label="Open ${esc(b.name)}">${boardHTML(b)}</button>`;
+}
+
+const BODY = { board: boardCard, agenda, month, upcoming, reminders, scripture, workout, water, journal: journalCard, wellness: wellnessCard, budget: budgetCard };
 
 function card(c, i, editing, now) {
   const def = CARDS[c.type];
@@ -287,6 +296,7 @@ function openAddCard() {
 }
 
 export function bind(root) {
+  loadImages(root);
   root.addEventListener('change', async e => {
     const t = e.target;
     if (t.hasAttribute('data-private')) { today.showPrivate = t.checked; await saveToday(); rerender({ keepScroll: true }); }
@@ -317,6 +327,7 @@ export function bind(root) {
       go('calendar');
     }
     else if (b.dataset.study) openNotebook(b.dataset.study);
+    else if (b.dataset.openBoard) { state.ui.board = { ...(state.ui.board || {}), open: b.dataset.openBoard, sel: null, panel: 'add', removed: null }; go('board'); }
     else if (b.dataset.workout) { const w = fitness.workouts.find(x => x.id === b.dataset.workout); if (w) openWorkout(w); }
     else if (b.dataset.startRoutine) beginWorkout(fitness.routines.find(r => r.id === b.dataset.startRoutine));
     else if (b.dataset.entry) { const en = journal.entries.find(x => x.id === b.dataset.entry); if (en) openEntryEditor(en); }

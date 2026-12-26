@@ -9,6 +9,7 @@ export const SECTIONS = [
   { id: 'journal', title: 'My Journal', phase: 3, motto: 'Write it down. It is part of your story.', icon: 'journal',
     features: ['Entries that look like notebook pages', 'Diary, free writing, guided reflections and gratitude',
       'Mood, accomplishments, difficult moments and lessons learned', 'Photos and documents on any page', 'Search, sort, filter, export and print'] },
+  { id: 'board', title: 'Vision Board', phase: 9, motto: 'Write the vision; make it plain. (Habakkuk 2:2)', icon: 'pin', features: [] },
   { id: 'wellness', title: 'Wellness', phase: 4, motto: 'Listen to your body with kindness.', icon: 'leaf',
     features: ['Period start and end dates and cycle history', 'Symptoms, mood, energy and personal notes',
       'Next-cycle estimates, always labeled as estimates', 'Calendar integration, kept private'] },
