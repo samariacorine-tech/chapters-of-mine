@@ -396,8 +396,16 @@ input[type="range"] { accent-color: var(--accent); width: min(260px, 100%); }
   .study-text { padding: 24px 22px; }
   .layout-glass .study-text { margin: 70px 14px 14px; padding: 20px; }
   .page-footer { padding: 6px 16px 10px; font-size: .8rem; }
+  .page-footer em:last-child { visibility: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Theme switch: circular reveal (View Transitions) or a color crossfade fallback. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+.theme-fade, .theme-fade * { transition: background-color .6s ease, color .6s ease, border-color .6s ease, fill .6s ease !important; }
+.theme-name { font-size: 1.12rem; }

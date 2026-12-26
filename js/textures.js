@@ -31,55 +31,76 @@ function ellipse(ctx, x, y, rx, ry, angle) {
   ctx.fill();
 }
 
-/** A seamless cheetah tile: open rosettes and solid spots. */
+/** CSS layer for a tile, drawn at device resolution but shown at its true size. */
+const layer = (url, size) => `url(${url}) 0 0 / ${size}px ${size}px repeat`;
+
+/** A seamless cheetah tile: crisp, solid, slightly irregular spots on a golden coat. */
 export function cheetahTile(base, spot, strength = 0.6, scale = 1, seed = 11) {
-  const key = `cheetah|${base}|${spot}|${strength.toFixed(2)}|${scale}|${seed}`;
-  return memo(key, () => {
-    const size = Math.round(320 * scale);
+  const size = Math.round(300 * scale);
+  const key = `cheetah2|${base}|${spot}|${strength.toFixed(2)}|${scale}|${seed}`;
+  const url = memo(key, () => {
     const { c, ctx } = canvas(size, size);
+    const rnd = seeded(seed);
+    const wrap = fn => { for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) fn(dx, dy); };
+
+    // Golden coat with soft lighter and darker patches, so it reads as fur, not a flat fill.
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, size, size);
-    const rnd = seeded(seed);
-    const cell = 44 * scale;
+    for (let i = 0; i < 14; i++) {
+      const x = rnd() * size, y = rnd() * size, r = (40 + rnd() * 70) * scale;
+      const light = rnd() < 0.55;
+      wrap((dx, dy) => {
+        const g = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+        g.addColorStop(0, light ? 'rgba(255,236,190,.16)' : 'rgba(90,50,15,.12)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
+      });
+    }
+
+    // Spots: one crisp, slightly lumpy shape each, scattered on a jittered grid.
+    const cell = 34 * scale;
     const cols = Math.round(size / cell);
-    const rows = Math.round(size / (cell * 0.86));
-    const spotColor = hexToRgba(spot, Math.min(1, strength));
-
-    const drawWrapped = (fn) => {
-      for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) fn(dx, dy);
-    };
-
-    // Cheetah print: solid, slightly irregular spots of varied size (not leopard rosettes).
+    const rows = Math.round(size / (cell * 0.87));
+    ctx.fillStyle = hexToRgba(spot, 0.72 + 0.28 * Math.min(1, strength));
     for (let r = 0; r < rows; r++) {
       for (let col = 0; col < cols; col++) {
-        const shift = r % 2 ? 0.5 : 0;
-        const cx = (col + shift) * (size / cols) + (rnd() - 0.5) * 0.55 * cell;
-        const cy = r * (size / rows) + (rnd() - 0.5) * 0.55 * cell;
-        const big = (0.1 + rnd() * 0.11) * cell;
-        const lobes = [];
-        const count = 2 + Math.floor(rnd() * 2);
-        for (let k = 0; k < count; k++) {
-          const a = rnd() * Math.PI * 2;
-          const off = big * 0.35 * rnd();
-          lobes.push([Math.cos(a) * off, Math.sin(a) * off, big * (0.7 + rnd() * 0.35), big * (0.55 + rnd() * 0.35), rnd() * Math.PI]);
+        const cx = (col + (r % 2 ? 0.5 : 0)) * (size / cols) + (rnd() - 0.5) * 0.5 * cell;
+        const cy = r * (size / rows) + (rnd() - 0.5) * 0.5 * cell;
+        const rad = (0.17 + rnd() * 0.11) * cell * (rnd() < 0.12 ? 0.55 : 1);
+        const stretch = 0.8 + rnd() * 0.35;
+        const tilt = rnd() * Math.PI;
+        const n = 8;
+        const pts = [];
+        for (let k = 0; k < n; k++) {
+          const a = (k / n) * Math.PI * 2;
+          const rr = rad * (0.82 + rnd() * 0.3);
+          const px = Math.cos(a) * rr * stretch, py = Math.sin(a) * rr;
+          pts.push([px * Math.cos(tilt) - py * Math.sin(tilt), px * Math.sin(tilt) + py * Math.cos(tilt)]);
         }
-        const dot = rnd() < 0.45 ? [(rnd() - 0.5) * cell * 0.9, (rnd() - 0.5) * cell * 0.9, (0.035 + rnd() * 0.03) * cell] : null;
-        drawWrapped((dx, dy) => {
-          ctx.fillStyle = spotColor;
-          for (const [px, py, rx, ry, ang] of lobes) ellipse(ctx, cx + dx + px, cy + dy + py, rx, ry, ang);
-          if (dot) ellipse(ctx, cx + dx + dot[0], cy + dy + dot[1], dot[2], dot[2] * 0.85, 0);
+        wrap((dx, dy) => {
+          ctx.beginPath();
+          for (let k = 0; k <= n; k++) {
+            const p0 = pts[k % n], p1 = pts[(k + 1) % n];
+            const mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2;
+            if (k === 0) ctx.moveTo(cx + dx + mx, cy + dy + my);
+            else ctx.quadraticCurveTo(cx + dx + p0[0], cy + dy + p0[1], cx + dx + mx, cy + dy + my);
+          }
+          ctx.closePath();
+          ctx.fill();
         });
       }
     }
     return c.toDataURL('image/png');
   });
+  return layer(url, size);
 }
 
 /** Fine speckled grain, as on leather or paper. */
 export function grainTile(color, alpha = 0.15, density = 1, seed = 3) {
+  const size = 220;
   const key = `grain|${color}|${alpha}|${density}|${seed}`;
-  return memo(key, () => {
-    const size = 220;
+  const url = memo(key, () => {
     const { c, ctx } = canvas(size, size);
     const rnd = seeded(seed);
     const count = Math.round(size * size / 70 * density);
@@ -90,13 +111,14 @@ export function grainTile(color, alpha = 0.15, density = 1, seed = 3) {
     }
     return c.toDataURL('image/png');
   });
+  return layer(url, size);
 }
 
 /** Woven linen. */
 export function linenTile(color, alpha = 0.08) {
+  const size = 60;
   const key = `linen|${color}|${alpha}`;
-  return memo(key, () => {
-    const size = 60;
+  const url = memo(key, () => {
     const { c, ctx } = canvas(size, size);
     ctx.strokeStyle = hexToRgba(color, alpha);
     ctx.lineWidth = 0.6;
@@ -106,23 +128,24 @@ export function linenTile(color, alpha = 0.08) {
     }
     return c.toDataURL('image/png');
   });
+  return layer(url, size);
 }
 
 /** CSS background for a binder cover material. */
 export function coverBackground(style, strength = 0.6) {
   switch (style) {
     case 'cheetahLeather':
-      return `linear-gradient(rgba(59,42,32,.25), rgba(30,20,14,.62)), url(${cheetahTile('#C48F57', '#2B1C14', Math.max(0.3, strength), 0.85, 21)})`;
+      return `linear-gradient(rgba(40,26,16,.22), rgba(30,20,14,.55)), ${cheetahTile('#CF9B57', '#1C130C', strength, 0.9, 21)}`;
     case 'espressoLeather':
-      return `url(${grainTile('#000000', 0.22, 1, 5)}), linear-gradient(#6B4A33, #3B2A20)`;
+      return `${grainTile('#000000', 0.22, 1, 5)}, linear-gradient(#6B4A33, #3B2A20)`;
     case 'ivoryLinen':
-      return `url(${linenTile('#8C7357', 0.09)}), linear-gradient(#F6EFE2, #E6DAC5)`;
+      return `${linenTile('#8C7357', 0.09)}, linear-gradient(#F6EFE2, #E6DAC5)`;
     case 'blackLeather':
-      return `url(${grainTile('#FFFFFF', 0.06, 1, 9)}), linear-gradient(#2B2927, #0E0D0C)`;
+      return `${grainTile('#FFFFFF', 0.06, 1, 9)}, linear-gradient(#2B2927, #0E0D0C)`;
     case 'blushVelvet':
-      return `url(${grainTile('#FFFFFF', 0.14, 0.6, 13)}), linear-gradient(#E6C2BB, #C99A93)`;
+      return `${grainTile('#FFFFFF', 0.14, 0.6, 13)}, linear-gradient(#E6C2BB, #C99A93)`;
     case 'slateCloth':
-      return `url(${linenTile('#000000', 0.1)}), linear-gradient(#5A5C61, #2E3034)`;
+      return `${linenTile('#000000', 0.1)}, linear-gradient(#5A5C61, #2E3034)`;
     default:
       return 'none';
   }
@@ -132,11 +155,11 @@ export function coverBackground(style, strength = 0.6) {
 export function deskBackground(kind, palette, strength = 0.6) {
   switch (kind) {
     case 'leather':
-      return `url(${grainTile('#000000', 0.2, 1, 31)}), linear-gradient(135deg, ${palette.canvas}, ${palette.canvasDeep})`;
+      return `${grainTile('#000000', 0.2, 1, 31)}, linear-gradient(135deg, ${palette.canvas}, ${palette.canvasDeep})`;
     case 'cheetah':
-      return `linear-gradient(${hexToRgba(palette.canvasDeep, 0.45)}, ${hexToRgba(palette.canvasDeep, 0.45)}), url(${cheetahTile(palette.spotBase, palette.spotDark, strength, 1.3, 4)})`;
+      return `linear-gradient(${hexToRgba(palette.canvasDeep, 0.3)}, ${hexToRgba(palette.canvasDeep, 0.3)}), ${cheetahTile(palette.spotBase, palette.spotDark, strength, 1.15, 4)}`;
     case 'linen':
-      return `url(${linenTile(palette.canvasDeep, 0.25)}), ${palette.canvas}`;
+      return `${linenTile(palette.canvasDeep, 0.25)}, ${palette.canvas}`;
     default:
       return `linear-gradient(${palette.canvas}, ${palette.canvasDeep})`;
   }

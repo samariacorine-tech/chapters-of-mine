@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the device so it opens without internet.
 // Your entries are not here: they live in the app's own storage on the device.
-const VERSION = 'chapters-v0.1.0';
+const VERSION = 'chapters-v0.2.0';
 const SHELL = [
   './',
   'index.html',
@@ -26,6 +26,21 @@ const SHELL = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
+  'fonts/bodoni-moda-italic-400.woff2',
+  'fonts/bodoni-moda-normal-400.woff2',
+  'fonts/dm-serif-display-italic-400.woff2',
+  'fonts/dm-serif-display-normal-400.woff2',
+  'fonts/fraunces-italic-400.woff2',
+  'fonts/fraunces-normal-400.woff2',
+  'fonts/inter-normal-400.woff2',
+  'fonts/lora-italic-400.woff2',
+  'fonts/lora-normal-400.woff2',
+  'fonts/montserrat-italic-400.woff2',
+  'fonts/montserrat-normal-400.woff2',
+  'fonts/nunito-italic-400.woff2',
+  'fonts/nunito-normal-400.woff2',
+  'fonts/playfair-display-italic-400.woff2',
+  'fonts/playfair-display-normal-400.woff2',
   'fonts/cormorant-garamond-latin-400-normal.woff2',
   'fonts/cormorant-garamond-latin-400-italic.woff2',
   'fonts/cormorant-garamond-latin-500-normal.woff2',

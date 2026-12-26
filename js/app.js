@@ -24,11 +24,11 @@ function applyTheme() {
     '--ink': p.ink, '--ink-soft': p.inkSoft, '--accent': p.accent, '--accent-soft': p.accentSoft, '--rule': p.rule,
     '--cover-ink': coverInk(r.cover),
     '--font-head': HEADING_FONTS[r.heading].stack,
-    '--font-body': BODY_FONTS[state.prefs.bodyFont].stack,
+    '--font-body': BODY_FONTS[r.body].stack,
     '--text-scale': TEXT_SIZES[state.prefs.textSize].scale,
     '--desk-bg': deskBackground(r.background, p, state.prefs.patternStrength),
     '--cover-bg': coverBackground(r.cover, state.prefs.patternStrength),
-    '--paper-grain': state.prefs.paperTexture ? `url(${paperGrain(p.ink)})` : 'none'
+    '--paper-grain': state.prefs.paperTexture ? paperGrain(p.ink) : 'none'
   };
   p.tabs.forEach((c, i) => { vars[`--tab-${i}`] = c; });
   for (const [k, v] of Object.entries(vars)) root.setProperty(k, String(v));

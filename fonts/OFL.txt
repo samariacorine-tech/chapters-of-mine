@@ -1,0 +1,4 @@
+Bodoni Moda, Playfair Display, DM Serif Display, Fraunces, Lora, Inter, Nunito and Montserrat
+are licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+Copyright belongs to their respective authors, as listed at https://fonts.google.com.
+Cormorant Garamond and Source Serif 4: see OFL-Cormorant.txt and OFL-SourceSerif4.txt.

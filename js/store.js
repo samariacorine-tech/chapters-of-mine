@@ -1,4 +1,4 @@
-// On-device storage. Everything is kept in this browser's own database on the iPad
+// On-device storage. Everything is kept in this browser's own database on this device
 // (IndexedDB). Nothing is sent anywhere. Phase 2 adds more stores for records.
 
 const DB_NAME = 'chapters-of-mine';

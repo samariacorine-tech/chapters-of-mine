@@ -30,7 +30,7 @@ export async function setPrefs(patch, { rerender = true } = {}) {
 }
 
 export async function applyThemeChoice(themeId) {
-  await setPrefs({ themeId, headingFont: null, background: null, cover: null, accent: null, paper: null });
+  await setPrefs({ themeId, headingFont: null, bodyFont: null, background: null, cover: null, accent: null, paper: null });
 }
 
 export async function restoreDefaults() {
