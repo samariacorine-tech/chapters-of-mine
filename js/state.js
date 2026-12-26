@@ -17,8 +17,21 @@ export const onRender = fn => { renderHook = fn; };
 export const onTheme = fn => { themeHook = fn; };
 export const render = (opts) => renderHook(opts);
 
+/** The notebook made before names were asked for belongs to Samaria, so it keeps her name. */
+const FIRST_OWNER = 'Samaria';
+
 export async function loadPrefs() {
-  state.prefs = normalizePrefs(await store.get('prefs', null));
+  const saved = await store.get('prefs', null);
+  if (saved && typeof saved.name === 'string') { state.prefs = normalizePrefs(saved); return; }
+  if (saved || await store.hasAnyData()) {
+    // An existing notebook whose name came only from the old default
+    state.prefs = normalizePrefs({ ...(saved || {}), name: FIRST_OWNER });
+    await store.set('prefs', state.prefs);
+    return;
+  }
+  state.prefs = normalizePrefs(null);
+  await store.set('prefs', state.prefs); // saved with no name, so this notebook is never mistaken for Samaria's
+  state.ui.askName = true; // a brand-new notebook: ask who it belongs to
 }
 
 /** Changes appearance settings, saves them, and redraws the app. */

@@ -1119,3 +1119,46 @@ i.wat { background: #6FA3C8; }
 .theme-name { font-size: 1.12rem; }
 [hidden] { display: none !important; }
 .sheet-head h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- App lock ---------- */
+.lock { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); background: var(--lock-cover), #2B1E16; background-size: cover; overflow-y: auto; }
+.lock::before { content: ""; position: fixed; inset: 0; background: radial-gradient(circle at 50% 40%, rgba(30, 20, 14, .35), rgba(20, 13, 9, .78)); pointer-events: none; }
+.lock-card { position: relative; width: min(380px, 100%); display: grid; justify-items: center; gap: 10px; padding: 30px 26px 22px; border-radius: 30px; color: #F4E8CF; background: rgba(43, 30, 22, .55); border: 1px solid rgba(207, 174, 114, .45); box-shadow: 0 30px 80px rgba(0, 0, 0, .45); -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2); text-align: center; }
+.lock-seal { width: 58px; height: 58px; font-size: 2.1rem; }
+.lock-brand { color: #CFAE72; margin: 4px 0 0; }
+.lock-title { font-family: var(--font-head); font-weight: 400; font-size: 1.55rem; line-height: 1.2; margin: 0; color: #F9EFD9; }
+.lock-msg { min-height: 1.4em; margin: 4px 0 2px; font-size: .95rem; color: #E9D9B4; }
+.lock-msg.bad { color: #FFB4A8; }
+.lock-dots { display: flex; gap: 14px; margin: 4px 0 10px; }
+.lock-dots i { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid #CFAE72; transition: background .12s; }
+.lock-dots i.on { background: #CFAE72; }
+.keypad { display: grid; grid-template-columns: repeat(3, 72px); gap: 14px 22px; justify-content: center; }
+.key { width: 72px; height: 72px; border-radius: 50%; display: grid; place-content: center; gap: 0; color: #F9EFD9; background: rgba(249, 239, 217, .12); border: 1px solid rgba(207, 174, 114, .35); transition: background .1s, transform .1s; }
+.key b { font: 400 1.75rem/1 var(--font-head); }
+.key small { font-size: .55rem; letter-spacing: .2em; color: #CFAE72; }
+.key:active { background: rgba(207, 174, 114, .4); transform: scale(.95); }
+.key:disabled { opacity: .35; }
+.key-fn { background: transparent; border-color: transparent; }
+.lock-text { width: 100%; display: grid; gap: 10px; }
+.lock-text input { text-align: center; }
+.lock-face { color: #F4E8CF; }
+.lock-forgot { margin-top: 6px; font-size: .82rem; color: #CFAE72; text-decoration: underline; text-underline-offset: 3px; padding: 8px; }
+.lock-card.shake { animation: lock-shake .4s; }
+@keyframes lock-shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+@media (prefers-reduced-motion: reduce) { .lock-card.shake { animation: none; } }
+.form-error { min-height: 1.2em; margin: 0; color: #B3261E; font-size: .88rem; }
+[data-scheme="dark"] .form-error { color: #F2B8B5; }
+.field-label { margin: 8px 0 4px; font-size: .85rem; font-weight: 600; color: var(--ink-soft); }
+.pass-body { display: grid; gap: 10px; }
+/* Privacy cover: hides the page when the app is in the background or the app switcher. */
+body.privacy #app > *:not(.lock), body.privacy #layer { filter: blur(28px); }
+body.privacy::after { content: ""; position: fixed; inset: 0; z-index: 60; background: #2B1E16 url("../icons/icon-192.png") center / 96px no-repeat; }
+@media (max-width: 700px) {
+  .keypad { grid-template-columns: repeat(3, 68px); gap: 12px 20px; }
+  .key { width: 68px; height: 68px; }
+  .lock-card { padding: 24px 18px 18px; }
+  .lock-title { font-size: 1.35rem; }
+}
+@media (max-height: 640px) { .key { width: 60px; height: 60px; } .keypad { grid-template-columns: repeat(3, 60px); gap: 10px 18px; } }
+.menu-quick .menu-lock { grid-column: 1 / -1; }
+.welcome-name { display: grid; gap: 12px; }

@@ -2,7 +2,7 @@
 // Every change applies at once and never touches personal records.
 import { esc, roman, prefersReducedMotion } from '../util.js';
 import { sectionById, sectionIndex, icon } from '../sections.js';
-import { state, setPrefs, applyThemeChoice, restoreDefaults } from '../state.js';
+import { state, setPrefs, applyThemeChoice, restoreDefaults, render as redraw } from '../state.js';
 import { THEMES, HEADING_FONTS, BODY_FONTS, TEXT_SIZES, BACKGROUNDS, COVERS, resolve } from '../themes.js';
 import { coverBackground } from '../textures.js';
 import { confirmDialog, toast, openSheet } from './dialogs.js';
@@ -10,6 +10,8 @@ import { createBackup, readBackup, restore, saveFile } from '../backup.js';
 import { notificationsSupported, askNotificationPermission } from '../alerts.js';
 import * as store from '../store.js';
 import { $ } from '../util.js';
+import { security, device, AUTO_LOCK, KINDS, setAutoLock, enrollFaceId, removeFaceId } from '../lock.js';
+import { openPasscodeSheet, openTurnOffSheet } from './lock.js';
 
 const seg = (name, options, current, label) => `
   <div class="segmented" role="radiogroup" aria-label="${esc(label)}">
@@ -153,20 +155,34 @@ export function render() {
 
       ${group('Decorative Accents', `${toggle('rings', 'Binder rings')}${toggle('pageNumbers', 'Page numbers')}${toggle('dividers', 'Chapter dividers')}`)}
 
+      ${group('App Lock', security.enabled ? `
+        <div class="set-row"><span>App Lock<br><small class="soft">On, with a ${esc(KINDS[security.kind].name.toLowerCase())}</small></span>
+          <button class="btn small" data-action="lock-now">${icon('lock', 16)} Lock Now</button></div>
+        ${device.faceId ? `<label class="switch-row"><span>Unlock with Face ID<br><small class="soft">Your passcode always works too</small></span>
+          <input type="checkbox" class="switch" data-faceid${security.faceId ? ' checked' : ''}></label>`
+          : '<p class="field-note">Face ID is not available in this browser. On iPad, open Chapters of Mine from its Home Screen icon in Safari to use it.</p>'}
+        <label class="set-row"><span>Lock automatically</span>
+          <select data-autolock aria-label="Lock automatically">${Object.entries(AUTO_LOCK).map(([k, v]) => `<option value="${k}"${Number(k) === security.autoLock ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+        <div class="set-row"><button class="btn small" data-action="change-pass">Change Passcode</button>
+          <button class="btn small danger-outline" data-action="lock-off">Turn Off App Lock</button></div>` : `
+        <div class="set-row"><span>App Lock<br><small class="soft">Off. Anyone with this device can open the app.</small></span>
+          <button class="btn small primary" data-action="lock-on">${icon('lock', 16)} Turn On</button></div>`,
+        'The lock asks for your passcode or Face ID each time you come back. Your passcode is stored only as a scrambled code that cannot be turned back into the passcode. Backups never include it.')}
+
       ${group('Your Data', `
         <p class="privacy">${icon('shield', 22)} <span>Everything you write stays on this device. Chapters of Mine has no account and sends nothing anywhere. Your phone and iPad each keep their own separate copy.</span></p>
         <div class="set-row"><span>Last backup<br><small class="soft">${state.ui.lastBackup ? esc(new Date(state.ui.lastBackup).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })) : 'No backup yet'}</small></span>
           <button class="btn small" data-action="backup">${icon('download', 16)} Make a Backup</button></div>
         <div class="set-row"><span>Restore<br><small class="soft">Bring back everything from a backup file</small></span>
           <label class="btn small">${icon('upload', 16)} Restore from Backup<input type="file" class="sr" data-restore accept=".chapters,application/json,.json"></label></div>`,
-        'A backup is one file you keep in the Files app or iCloud Drive. Use it to move your entries to a new device or to bring them back if this one is lost. The app lock arrives in Phase 7.')}
+        'A backup is one file you keep in the Files app or iCloud Drive. Use it to move your entries to a new device or to bring them back if this one is lost.')}
 
       ${group('Event Alerts', `
         <p class="field-note">While Chapters of Mine is open, event alerts appear at the top of the screen. For alerts when the app is closed, open an event and tap Add to Calendar App.</p>
         ${notificationsSupported() ? `<div class="set-row"><span>Device notifications</span>${Notification.permission === 'granted' ? '<span class="soft">Allowed</span>' : Notification.permission === 'denied' ? '<span class="soft">Turned off in device Settings</span>' : '<button class="btn small" data-action="notify">Allow</button>'}</div>` : ''}`)}
 
       <button class="btn danger-outline" data-action="restore-defaults">Restore Default Appearance</button>
-      <p class="version">Chapters of Mine &middot; Version 0.8 (Phase 6 plus Lists and Budget)</p>
+      <p class="version">Chapters of Mine &middot; Version 0.9 (Phase 7: App Lock)</p>
     </section>`;
 }
 
@@ -181,6 +197,10 @@ export function bind(root) {
     else if (t.dataset.pref) await setPrefs({ [t.dataset.pref]: t.dataset.value });
     else if (t.dataset.reset) await setPrefs({ [t.dataset.reset]: null });
     else if (t.dataset.action === 'backup') openBackupSheet();
+    else if (t.dataset.action === 'lock-on') openPasscodeSheet({ onDone: () => redraw({ keepScroll: true }) });
+    else if (t.dataset.action === 'change-pass') openPasscodeSheet({ change: true, onDone: () => redraw({ keepScroll: true }) });
+    else if (t.dataset.action === 'lock-off') openTurnOffSheet({ onDone: () => redraw({ keepScroll: true }) });
+    else if (t.dataset.action === 'lock-now') window.dispatchEvent(new Event('chapters:lock'));
     else if (t.dataset.action === 'notify') {
       const r = await askNotificationPermission();
       toast(r === 'granted' ? 'Notifications allowed' : 'Notifications not allowed');
@@ -201,6 +221,8 @@ export function bind(root) {
     if (t.dataset.prefBool) setPrefs({ [t.dataset.prefBool]: t.checked });
     else if (t.dataset.prefSelect) setPrefs({ [t.dataset.prefSelect]: t.value });
     else if (t.dataset.prefColor) setPrefs({ [t.dataset.prefColor]: t.value });
+    else if (t.hasAttribute('data-autolock')) setAutoLock(t.value).then(() => toast(`Locks ${AUTO_LOCK[t.value].toLowerCase()}`));
+    else if (t.hasAttribute('data-faceid')) toggleFaceId(t);
     else if (t.dataset.prefRange) setPrefs({ [t.dataset.prefRange]: parseFloat(t.value) });
     else if (t.hasAttribute('data-restore') && t.files[0]) { const f = t.files[0]; t.value = ''; startRestore(f); }
   });
@@ -209,6 +231,17 @@ export function bind(root) {
   root.querySelector('[data-pref-range]')?.addEventListener('input', e => {
     setPrefs({ patternStrength: parseFloat(e.target.value) }, { rerender: false });
   });
+}
+
+async function toggleFaceId(box) {
+  if (!box.checked) { await removeFaceId(); toast('Face ID unlock is off'); return; }
+  try {
+    await enrollFaceId(state.prefs.name);
+    toast('Face ID unlock is on');
+  } catch (err) {
+    box.checked = false;
+    toast(err?.name === 'NotAllowedError' ? 'Face ID was not set up' : 'Face ID could not be set up on this device');
+  }
 }
 
 // ---------- Backup and restore ----------

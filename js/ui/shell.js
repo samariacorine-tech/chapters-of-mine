@@ -2,6 +2,7 @@
 import { state, go, setPrefs, render } from '../state.js';
 import { SECTIONS, sectionById, sectionIndex, icon } from '../sections.js';
 import { esc, $, $$ } from '../util.js';
+import { security } from '../lock.js';
 import * as home from './home.js';
 import * as settings from './settings.js';
 import * as chapter from './chapter.js';
@@ -40,7 +41,10 @@ function sidebar() {
         <span class="brand-text"><span>Chapters</span><em>of Mine</em></span>
       </button>
       <div class="tabs">${SECTIONS.filter(s => s.id !== 'settings').map(tab).join('')}</div>
-      <div class="tabs tabs-bottom">${tab(sectionById('settings'))}</div>
+      <div class="tabs tabs-bottom">
+        ${security.enabled ? `<button class="tab lock-tab" data-action="lock" aria-label="Lock Chapters of Mine" style="--tab:#CFAE72"><span class="tab-edge"></span>${icon('lock', 21)}<span class="tab-label">Lock</span></button>` : ''}
+        ${tab(sectionById('settings'))}
+      </div>
       <button class="collapse" data-action="toggle-sidebar" aria-label="${mode === 'compact' ? 'Expand binder tabs' : 'Collapse binder tabs'}">
         ${icon(mode === 'compact' ? 'chevronRight' : 'chevronLeft', 18)}
       </button>
@@ -86,6 +90,7 @@ function floating() {
         <div class="menu-quick">
           <button data-go="home">${icon('home', 18)} Home</button>
           <button data-go="settings">${icon('gear', 18)} Settings</button>
+          ${security.enabled ? `<button data-action="lock" class="menu-lock">${icon('lock', 18)} Lock</button>` : ''}
         </div>
         <div class="menu-binder wide-only">
           <p class="eyebrow soft">Binder tabs</p>
@@ -175,6 +180,9 @@ export function bindShell(app) {
         break;
       case 'sidebar':
         setPrefs({ sidebar: act.dataset.value });
+        break;
+      case 'lock':
+        window.dispatchEvent(new Event('chapters:lock'));
         break;
     }
   });

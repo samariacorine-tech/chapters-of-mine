@@ -123,7 +123,7 @@ export const DEFAULT_PREFS = Object.freeze({
   dividers: true,
   sidebar: 'expanded',       // expanded | compact | hidden
   floatingSide: 'right',     // left | right
-  name: 'Samaria'
+  name: ''                   // asked for the first time a new notebook opens
 });
 
 /** Fills in any setting missing from older saved data. */

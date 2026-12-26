@@ -39,3 +39,14 @@ My Lists: a to-do list for each day (optional times, notes, unfinished tasks can
 - `js/themes.js` theme engine, `js/textures.js` drawn cheetah, leather, linen and cover art
 - `js/store.js` on-device storage (settings, records, attachment files), `js/calendar.js` events, categories and repeats, `js/alerts.js` event alerts, `js/ics.js` calendar files, `js/backup.js` backup and restore, `js/journal.js` journal entries, `js/files.js` folders and files, `js/print.js` printing, `js/wellness.js` cycle and daily logs, `js/nutrition.js` meals and water, `js/exercises.js` exercise library, `js/demos.js` exercise demonstrations, `js/anatomy.js` body drawings, `js/fitness.js` routines, workouts and progress, `js/state.js` app state, `js/featured.js` Bible studies and the featured study, `js/prayer.js` prayer journal, `js/lists.js` to-dos and shopping lists, `js/budget.js` paychecks and the budget plan
 - `js/ui/` binder shell, Home, Calendar, event editor, Journal, entry editor, My Files, Wellness, Nutrition, Fitness and workout sheets, Bible Study, Lists, Budget, shared attachments, featured study card and editor, Settings, chapter pages, dialogs
+
+## Phase 7: App Lock (0.9)
+
+- Settings > App Lock: 4-digit, 6-digit or letters-and-numbers passcode. Only a PBKDF2-SHA256 hash (310,000 rounds, random salt) is kept, in kv `security`.
+- Face ID (or Touch ID) through the device's built-in authenticator (WebAuthn). Only the public key is kept; each unlock checks a fresh challenge, the "user verified" flag and the signature. The passcode always works too.
+- Auto-lock: immediately, 1, 5, 15 or 60 minutes away or idle, or only by hand. While away, a privacy cover hides the page.
+- Five wrong tries start a wait (30 s, 1 min, 5 min, 15 min). Locking removes the page from the screen, not just covers it.
+- Forgot passcode: erase everything on this device after typing ERASE, then restore a backup.
+- `security` is never put in a backup, and a restore keeps the device's own lock.
+- A brand-new notebook asks for the person's name. Notebooks made before 0.9 keep the name "Samaria".
+- Test: /home/user/tools/lock.js (uses a virtual authenticator for Face ID).

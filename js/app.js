@@ -1,5 +1,6 @@
 // Chapters of Mine: start-up, theme application and drawing the binder.
-import { state, onRender, onTheme, loadPrefs, go } from './state.js';
+import { state, onRender, onTheme, loadPrefs, go, setPrefs } from './state.js';
+import { openSheet, toast } from './ui/dialogs.js';
 import { resolve, HEADING_FONTS, BODY_FONTS, TEXT_SIZES, coverInk } from './themes.js';
 import { coverBackground, deskBackground, paperGrain } from './textures.js';
 import { featured } from './featured.js';
@@ -17,6 +18,8 @@ import { loadLists } from './lists.js';
 import { loadBudget } from './budget.js';
 import { esc } from './util.js';
 import { icon } from './sections.js';
+import { security, loadSecurity } from './lock.js';
+import { showLockScreen } from './ui/lock.js';
 
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 
@@ -50,6 +53,7 @@ function applyTheme() {
 }
 
 function draw(opts = {}) {
+  if (locked) return; // nothing personal is drawn while the lock screen is up
   const app = document.getElementById('app');
   const scroller = app.querySelector('.page-scroll');
   const scrollTop = opts.keepScroll && scroller ? scroller.scrollTop : 0;
@@ -59,14 +63,108 @@ function draw(opts = {}) {
   if (next && opts.keepScroll) next.scrollTop = scrollTop;
 }
 
+// ---------- First open ----------
+
+/** A brand-new notebook asks whose story it is. */
+function askName() {
+  state.ui.askName = false;
+  openSheet({
+    title: 'Welcome to Chapters of Mine',
+    build(sheet, close) {
+      sheet.insertAdjacentHTML('beforeend', `
+        <form class="welcome-name" data-welcome>
+          <p>This is your private binder. Everything you write stays on this device.</p>
+          <label class="field"><span>What should we call you?</span>
+            <input id="welcome-name" type="text" autocapitalize="words" autocomplete="given-name" maxlength="40" placeholder="Your name"></label>
+          <div class="event-actions">
+            <button type="button" class="btn ghost" data-skip>Skip for Now</button>
+            <button type="submit" class="btn primary">Begin My Story</button>
+          </div>
+          <p class="field-note">You can change your name any time in Settings.</p>
+        </form>`);
+      const input = sheet.querySelector('#welcome-name');
+      sheet.querySelector('[data-skip]').addEventListener('click', async () => { await setPrefs({ name: '' }); close(); });
+      sheet.querySelector('[data-welcome]').addEventListener('submit', async e => {
+        e.preventDefault();
+        await setPrefs({ name: input.value.trim() });
+        close();
+        if (input.value.trim()) toast(`Welcome, ${input.value.trim()}`);
+      });
+      setTimeout(() => input.focus(), 50);
+    }
+  });
+}
+
+// ---------- App lock ----------
+
+let locked = false;
+let hiddenAt = 0;
+let lastActive = Date.now();
+
+/** Clears the page and shows the lock screen. Resolves once unlocked, then redraws. */
+async function lock() {
+  if (locked || !security.enabled) return;
+  locked = true;
+  state.menuOpen = false;
+  document.getElementById('layer').replaceChildren();
+  const app = document.getElementById('app');
+  const scroller = app.querySelector('.page-scroll');
+  const scrollTop = scroller ? scroller.scrollTop : 0;
+  document.body.classList.remove('privacy');
+  await showLockScreen(app);
+  locked = false;
+  lastActive = Date.now();
+  draw();
+  const next = app.querySelector('.page-scroll');
+  if (next) next.scrollTop = scrollTop;
+}
+
+function watchLock() {
+  window.addEventListener('chapters:lock', () => lock());
+  const away = () => {
+    if (!security.enabled || locked) return;
+    hiddenAt = Date.now();
+    if (security.autoLock === 0) lock();
+    else document.body.classList.add('privacy');
+  };
+  const back = () => {
+    document.body.classList.remove('privacy');
+    if (!security.enabled || locked || !hiddenAt) return;
+    const mins = security.autoLock;
+    if (mins >= 0 && Date.now() - hiddenAt >= mins * 60000) lock();
+    hiddenAt = 0;
+  };
+  document.addEventListener('visibilitychange', () => (document.hidden ? away() : back()));
+  window.addEventListener('pagehide', away);
+  window.addEventListener('pageshow', back);
+  for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) {
+    window.addEventListener(ev, () => { lastActive = Date.now(); }, { passive: true, capture: true });
+  }
+  // Locks after the chosen time with no taps, even while the app stays open.
+  setInterval(() => {
+    const mins = security.autoLock;
+    if (security.enabled && !locked && mins > 0 && Date.now() - lastActive >= mins * 60000) lock();
+  }, 10000);
+}
+
 async function start() {
   onTheme(applyTheme);
   onRender(draw);
-  await Promise.all([loadPrefs(), featured.load(), loadCalendar(), loadJournal(), loadFiles(), loadWellness(), loadNutrition(), loadFitness(), loadPrayers(), loadLists(), loadBudget()]);
+  await loadSecurity();
+  await loadPrefs(); // first, so a brand-new notebook is recognized before anything is saved
+  locked = security.enabled; // decided before anything is drawn
+  await Promise.all([featured.load(), loadCalendar(), loadJournal(), loadFiles(), loadWellness(), loadNutrition(), loadFitness(), loadPrayers(), loadLists(), loadBudget()]);
   state.ui.installTipHidden = await storeGet('installTipHidden', false);
   state.ui.lastBackup = await storeGet('lastBackup', null);
   applyTheme();
   darkQuery.addEventListener('change', () => { if (state.prefs.appearance === 'system') { applyTheme(); draw({ keepScroll: true }); } });
+
+  if (locked) {
+    await showLockScreen(document.getElementById('app'));
+    locked = false;
+    lastActive = Date.now();
+  }
+  watchLock();
 
   const initial = location.hash.slice(1);
   go(initial || 'home');
@@ -75,6 +173,7 @@ async function start() {
     if (id && id !== state.section) go(id);
   });
 
+  if (state.ui.askName) askName();
   startAlerts(showAlert);
   requestPersistence();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
@@ -84,6 +183,7 @@ async function start() {
 
 /** An alert card at the top of the screen, for an event alert while the app is open. */
 function showAlert(occ) {
+  if (locked) return;
   const layer = document.getElementById('layer');
   const card = document.createElement('div');
   card.className = 'alert-card glass';

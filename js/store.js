@@ -144,13 +144,16 @@ export async function deleteBlob(id) {
 // ---------- Whole-database export and import (backups) ----------
 
 /** Everything on this device: settings, records and files. */
+/** Settings that stay on this device and are never put in a backup. */
+const LOCAL_ONLY = ['security'];
+
 export async function exportAll() {
   const db = await openDB();
   if (!db) {
     const kv = {};
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k.startsWith(LS_PREFIX) && k !== LS_PREFIX + 'records') kv[k.slice(LS_PREFIX.length)] = JSON.parse(localStorage.getItem(k));
+      if (k.startsWith(LS_PREFIX) && k !== LS_PREFIX + 'records' && !LOCAL_ONLY.includes(k.slice(LS_PREFIX.length))) kv[k.slice(LS_PREFIX.length)] = JSON.parse(localStorage.getItem(k));
     }
     return { kv, records: Object.values(lsRecords()), blobs: [] };
   }
@@ -159,7 +162,7 @@ export async function exportAll() {
       req(s.kv.getAllKeys()), req(s.kv.getAll()), req(s.records.getAll()), req(s.blobs.getAll())
     ]);
     const kv = {};
-    keys.forEach((k, i) => { kv[k] = values[i]; });
+    keys.forEach((k, i) => { if (!LOCAL_ONLY.includes(k)) kv[k] = values[i]; });
     return { kv, records: recs, blobs };
   });
 }
@@ -167,6 +170,11 @@ export async function exportAll() {
 /** Replaces everything on this device with `data`, in one step: it all goes in, or nothing changes. */
 export async function importAll(data) {
   const db = await openDB();
+  // The app lock belongs to this device: a backup never carries it and a restore keeps it.
+  const kept = {};
+  for (const k of LOCAL_ONLY) { kept[k] = await get(k, null); }
+  data = { ...data, kv: { ...(data.kv || {}) } };
+  for (const k of LOCAL_ONLY) { if (kept[k] !== null) data.kv[k] = kept[k]; else delete data.kv[k]; }
   if (!db) {
     for (const [k, v] of Object.entries(data.kv || {})) localStorage.setItem(LS_PREFIX + k, JSON.stringify(v));
     lsSaveRecords(Object.fromEntries((data.records || []).map(r => [r.id, r])));
@@ -189,4 +197,27 @@ export async function requestPersistence() {
     }
   } catch { /* not supported */ }
   return false;
+}
+
+/** True when this device already holds a notebook (any setting or record), false for a brand-new one. */
+export async function hasAnyData() {
+  const db = await openDB();
+  if (!db) {
+    for (let i = 0; i < localStorage.length; i++) if (localStorage.key(i)?.startsWith(LS_PREFIX)) return true;
+    return false;
+  }
+  return tx(db, ['kv', 'records'], 'readonly', async s => {
+    const [k, r] = await Promise.all([req(s.kv.count()), req(s.records.count())]);
+    return k + r > 0;
+  });
+}
+
+/** Erases every record, setting and file on this device. Used only by "Forgot passcode". */
+export async function eraseEverything() {
+  const db = await openDB();
+  if (db) await tx(db, STORES, 'readwrite', s => { s.kv.clear(); s.records.clear(); s.blobs.clear(); });
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith(LS_PREFIX)) localStorage.removeItem(k);
+  }
 }
