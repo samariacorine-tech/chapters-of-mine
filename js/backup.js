@@ -47,6 +47,9 @@ export function summarize(data) {
     workouts: count('workout'),
     exercises: count('exercise'),
     prayers: count('prayer'),
+    todos: count('todo'),
+    listItems: count('listitem'),
+    paychecks: count('paycheck'),
     studies: (data.kv?.featuredStudyPast?.length || 0) + (data.kv?.featuredStudy ? 1 : 0)
   };
 }

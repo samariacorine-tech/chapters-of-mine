@@ -12,8 +12,10 @@ import * as wellnessScreen from './wellness.js';
 import * as nutritionScreen from './nutrition.js';
 import * as fitnessScreen from './fitness.js';
 import * as bibleScreen from './bible.js';
+import * as listsScreen from './lists.js';
+import * as budgetScreen from './budget.js';
 
-const screens = { home, settings, calendar, journal: journalScreen, files, wellness: wellnessScreen, nutrition: nutritionScreen, fitness: fitnessScreen, bible: bibleScreen };
+const screens = { home, settings, calendar, journal: journalScreen, files, wellness: wellnessScreen, nutrition: nutritionScreen, fitness: fitnessScreen, bible: bibleScreen, lists: listsScreen, budget: budgetScreen };
 const screenFor = id => screens[id] || chapter;
 
 const SIDEBAR_MODES = { expanded: 'Labeled Tabs', compact: 'Icons Only', hidden: 'Hidden' };

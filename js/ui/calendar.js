@@ -17,6 +17,10 @@ import { beginWorkout } from './fitness.js';
 import { prayersOn, prayerTitle, prayers } from '../prayer.js';
 import { featured } from '../featured.js';
 import { openNotebook, openPrayerEditor } from './bible.js';
+import { todosOn } from '../lists.js';
+import { todoRow, handleTodoClick } from './lists.js';
+import { paychecksOn, money, budget } from '../budget.js';
+import { openPaycheck } from './budget.js';
 
 const VIEWS = { month: 'Month', week: 'Week', day: 'Day' };
 
@@ -96,6 +100,7 @@ function dayPanel(sel, cats) {
       <button class="text-btn day-write" data-write="${iso}">${icon('pencil', 16)} ${pages.length ? 'Write another page for this day' : 'Write a journal page for this day'}</button>
       ${fitnessBlock(iso)}
       ${bibleBlock(iso)}
+      ${listBlock(iso)}
     </section>`;
 }
 
@@ -111,6 +116,14 @@ function wellnessLine(iso) {
   if (log?.energy) parts.push(`energy ${log.energy} of 5`);
   if (!parts.length) return '';
   return `<button class="day-well" data-go="wellness">${icon('leaf', 16)} ${esc(parts.join(' \u00B7 '))}</button>`;
+}
+
+function listBlock(iso) {
+  const todos = todosOn(iso), pays = paychecksOn(iso);
+  if (!todos.length && !pays.length) return '';
+  return `
+    ${todos.length ? `<p class="eyebrow soft">To-do \u00B7 ${todos.filter(t => t.done).length} of ${todos.length} done</p><ul class="todo-list compact">${todos.map(t => todoRow(t, { compact: true })).join('')}</ul>` : ''}
+    ${pays.length ? `<p class="eyebrow soft">Budget</p><div class="day-meals">${pays.map(p => `<button class="day-meal" data-open-pay="${esc(p.id)}"><small>Paycheck</small> ${esc(p.source || 'Paycheck')} \u00B7 ${esc(money(p.amount))}</button>`).join('')}</div>` : ''}`;
 }
 
 function bibleBlock(iso) {
@@ -317,6 +330,10 @@ export function bind(root) {
     } else if (b.dataset.ev) {
       const ev = cal.events.find(x => x.id === b.dataset.ev);
       if (ev) openEventEditor(ev, b.dataset.date);
+    } else if (b.dataset.openPay) {
+      openPaycheck(budget.paychecks.find(p => p.id === b.dataset.openPay));
+    } else if (b.dataset.todoDone || b.dataset.todo) {
+      if (await handleTodoClick(b) === true) rerender({ keepScroll: true });
     } else if (b.dataset.openStudy) {
       openNotebook(b.dataset.openStudy);
     } else if (b.dataset.openPrayer) {

@@ -19,11 +19,14 @@ import { waterGlasses, handleWaterClick, openMealEditor } from './nutrition.js';
 import { fitness, routinesOn, workoutsOn, workoutSummary, unfinished, weekly } from '../fitness.js';
 import { beginWorkout } from './fitness.js';
 import { openWorkout } from './workout.js';
+import { todosOn, newTodo, saveTodo } from '../lists.js';
+import { todoRow, handleTodoClick, openTodoEditor } from './lists.js';
 
 const OVERVIEW = [
   { id: 'appointments', title: "Today's Appointments", icon: 'clock', section: 'calendar' },
   { id: 'reminders', title: 'Important Reminders', icon: 'bell', section: 'calendar' },
   { id: 'special', title: 'Upcoming Special Dates', icon: 'gift', section: 'calendar' },
+  { id: 'todo', title: "Today's To-Do", icon: 'list', section: 'lists' },
   { id: 'journal', title: "Today's Journal", icon: 'pencil', section: 'journal' },
   { id: 'wellness', title: 'Wellness Today', icon: 'leaf', section: 'wellness' },
   { id: 'fitness', title: 'Workout Schedule', icon: 'dumbbell', section: 'fitness' },
@@ -87,6 +90,12 @@ function liveCard(item) {
     const meals = mealsOn(iso);
     const summary = meals.length ? `${meals.length} ${meals.length === 1 ? 'meal' : 'meals'} logged${t.calories != null && nutrition.settings.showMacros ? ` \u00B7 ${t.calories.toLocaleString()} calories` : ''}` : 'No meals logged yet today.';
     return { raw: `<span class="ov-detail">${esc(summary)}</span>${waterGlasses(iso, 'small')}` };
+  }
+  if (item.id === 'todo') {
+    const list = todosOn(localISODate(today));
+    if (!list.length) return { empty: 'Nothing on your list today. Tap + to add a task.' };
+    const left = list.filter(t => !t.done).length;
+    return { raw: `<span class="ov-detail">${left ? `${left} of ${list.length} left` : 'All done. Well done!'}</span><ul class="todo-list compact">${list.slice(0, 5).map(t => todoRow(t, { compact: true })).join('')}</ul>${list.length > 5 ? `<span class="ov-detail">and ${list.length - 5} more</span>` : ''}` };
   }
   if (item.id === 'fitness') {
     const iso = localISODate(today);
@@ -184,7 +193,7 @@ export function render() {
           <div class="ov-card live" style="${style}">
             <span class="ov-top">
               <span class="ov-icon">${icon(item.icon, 19)}</span>
-              ${item.id === 'wellness' ? '' : item.id === 'fitness' ? `<button class="text-btn small" data-start-home aria-label="Start a workout">${icon('plus', 16)}</button>` : item.id === 'nutrition' ? `<button class="text-btn small" data-add-meal-home aria-label="Add a meal">${icon('plus', 16)}</button>` : item.id === 'journal' ? `<button class="text-btn small" data-write-today aria-label="Write today's page">${icon('plus', 16)}</button>` : `<button class="text-btn small" data-new-kind="${item.id === 'special' ? 'birthday' : item.id === 'reminders' ? 'reminder' : 'appointment'}" aria-label="Add to ${esc(item.title)}">${icon('plus', 16)}</button>`}
+              ${item.id === 'wellness' ? '' : item.id === 'todo' ? `<button class="text-btn small" data-add-todo aria-label="Add a task">${icon('plus', 16)}</button>` : item.id === 'fitness' ? `<button class="text-btn small" data-start-home aria-label="Start a workout">${icon('plus', 16)}</button>` : item.id === 'nutrition' ? `<button class="text-btn small" data-add-meal-home aria-label="Add a meal">${icon('plus', 16)}</button>` : item.id === 'journal' ? `<button class="text-btn small" data-write-today aria-label="Write today's page">${icon('plus', 16)}</button>` : `<button class="text-btn small" data-new-kind="${item.id === 'special' ? 'birthday' : item.id === 'reminders' ? 'reminder' : 'appointment'}" aria-label="Add to ${esc(item.title)}">${icon('plus', 16)}</button>`}
             </span>
             <strong>${esc(item.title)}</strong>
             ${live.raw ? live.raw : live.html ? `<ul class="ov-list">${live.html}</ul>` : `<span class="ov-detail">${esc(live.empty)}</span>`}
@@ -218,6 +227,8 @@ export function bind(root) {
     if (!b) return;
     if (b.dataset.done) { await toggleDone(b.dataset.done, b.dataset.date); rerender({ keepScroll: true }); }
     else if (b.dataset.ev) { const ev = cal.events.find(x => x.id === b.dataset.ev); if (ev) openEventEditor(ev, b.dataset.date); }
+    else if (b.hasAttribute('data-add-todo')) openTodoEditor(null, { date: localISODate() });
+    else if (await handleTodoClick(b) === true) rerender({ keepScroll: true });
     else if (b.dataset.workout) { const w = fitness.workouts.find(x => x.id === b.dataset.workout); if (w) openWorkout(w); }
     else if (b.dataset.startRoutine) beginWorkout(fitness.routines.find(r => r.id === b.dataset.startRoutine));
     else if (b.hasAttribute('data-start-home')) beginWorkout(null);

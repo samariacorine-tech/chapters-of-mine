@@ -20,6 +20,10 @@ export const SECTIONS = [
   { id: 'bible', title: 'Bible Study', phase: 6, motto: 'Thy word is a lamp unto my feet. (Psalm 119:105)', icon: 'bible',
     features: ['Weekly and monthly studies with custom covers', 'Scripture references, notes and highlights',
       'Prayer journal and prayer requests', 'Lessons learned', 'One study featured on Home at a time'] },
+  { id: 'lists', title: 'My Lists', phase: 6, motto: 'A clear list, a calm mind.', icon: 'list',
+    features: ["Today's to-do list", 'Grocery list', 'Things to buy'] },
+  { id: 'budget', title: 'Budget', phase: 6, motto: 'Every cent with a purpose.', icon: 'wallet',
+    features: ['Each paycheck', 'A plan for where every cent goes', 'Monthly summary'] },
   { id: 'files', title: 'My Files', phase: 3, motto: 'Every keepsake, safely in its place.', icon: 'folder',
     features: ['Photos, PDFs and documents', 'Folders and subfolders', 'Rename, move, delete and search',
       'Previews', 'Attach files to events, entries and workouts'] },
@@ -63,6 +67,10 @@ const paths = {
   upload: '<path d="M12 15.5v-11M8 8.5l4-4 4 4"/><path d="M5 19.5h14"/>',
   repeat: '<path d="M5 10V9a3 3 0 0 1 3-3h10l-3-3M19 14v1a3 3 0 0 1-3 3H6l3 3"/>',
   tag: '<path d="M4 4h7.5l8.5 8.5-7.5 7.5L4 11.5V4Z"/><circle cx="8.5" cy="8.5" r="1.4"/>',
+  list: '<path d="M9.5 7h10M9.5 12h10M9.5 17h10"/><path d="m4 7 1.2 1.2L7.5 6M4 12l1.2 1.2L7.5 11"/><circle cx="5.5" cy="17" r="1.2"/>',
+  wallet: '<path d="M4.5 7.5A2 2 0 0 1 6.5 5.5h10v3"/><rect x="4.5" y="8.5" width="15" height="11" rx="2"/><path d="M15 14h4.5"/><circle cx="15.8" cy="14" r=".6"/>',
+  cart: '<path d="M3.5 5h2l2 10h10l2-7H7"/><circle cx="9.5" cy="18.5" r="1.3"/><circle cx="16.5" cy="18.5" r="1.3"/>',
+  bag: '<path d="M6 8h12l-1 11.5H7L6 8Z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/>',
   lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>'
 };
 
