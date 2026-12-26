@@ -209,7 +209,7 @@ function card(c, i, editing, now) {
     <article class="tw tw-${c.size}${editing ? ' editing' : ''}" style="${style}" data-i="${i}" aria-label="${esc(def.title)}">
       <header class="tw-head">
         <span class="tw-icon">${icon(def.icon, 17)}</span>
-        <h3>${esc(def.title)}</h3>
+        <h2>${esc(def.title)}</h2>
         ${editing ? '' : `<button class="tw-open" data-go="${s.id}" aria-label="Open ${esc(s.title)}">${icon('arrow', 16)}</button>`}
       </header>
       <div class="tw-body">${BODY[c.type](c.size, now)}</div>

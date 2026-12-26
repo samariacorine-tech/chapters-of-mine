@@ -185,7 +185,7 @@ export function render() {
         <p class="motto">Strength, one chapter at a time.</p>
       </header>
       <div class="segmented fit-tabs" role="tablist" aria-label="Fitness">
-        ${Object.entries(TABS).map(([k, v]) => `<button role="tab" aria-selected="${u.tab === k}" aria-checked="${u.tab === k}" data-tab="${k}">${v}</button>`).join('')}
+        ${Object.entries(TABS).map(([k, v]) => `<button role="tab" aria-selected="${u.tab === k}" data-tab="${k}">${v}</button>`).join('')}
       </div>
       ${body}
     </section>`;

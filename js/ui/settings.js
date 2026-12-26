@@ -36,7 +36,7 @@ function themeCard(id) {
   const p = state.dark ? t.dark : t.light;
   const selected = state.prefs.themeId === id;
   return `
-    <button class="theme-card${selected ? ' selected' : ''}" data-theme-id="${id}" aria-pressed="${selected}" aria-label="${esc(t.name)} theme">
+    <button class="theme-card${selected ? ' selected' : ''}" data-theme-id="${id}" aria-pressed="${selected}">
       <span class="theme-preview" style="background:${p.canvas}">
         <span class="theme-cover" style="background:${coverBackground(t.cover, 0.6)}"></span>
         <span class="theme-paper" style="background:${p.paper}">
@@ -182,7 +182,7 @@ export function render() {
         ${notificationsSupported() ? `<div class="set-row"><span>Device notifications</span>${Notification.permission === 'granted' ? '<span class="soft">Allowed</span>' : Notification.permission === 'denied' ? '<span class="soft">Turned off in device Settings</span>' : '<button class="btn small" data-action="notify">Allow</button>'}</div>` : ''}`)}
 
       <button class="btn danger-outline" data-action="restore-defaults">Restore Default Appearance</button>
-      <p class="version">Chapters of Mine &middot; Version 1.0 (Phase 8: Today)</p>
+      <p class="version">Chapters of Mine &middot; Version 1.0.1</p>
     </section>`;
 }
 

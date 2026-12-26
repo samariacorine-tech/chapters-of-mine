@@ -144,7 +144,7 @@ export function render() {
         </div>
       </div>
       <div class="segmented fit-tabs" role="tablist" aria-label="Bible Study">
-        ${Object.entries(TABS).map(([k, v]) => `<button role="tab" aria-selected="${u.tab === k}" aria-checked="${u.tab === k}" data-btab="${k}">${v}</button>`).join('')}
+        ${Object.entries(TABS).map(([k, v]) => `<button role="tab" aria-selected="${u.tab === k}" data-btab="${k}">${v}</button>`).join('')}
       </div>
       ${body}
     </section>`;

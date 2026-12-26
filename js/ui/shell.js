@@ -37,9 +37,9 @@ function sidebar() {
   const mode = state.prefs.sidebar;
   return `
     <nav class="sidebar" data-mode="${mode}" aria-label="Binder sections">
-      <button class="brand" data-go="home" aria-label="Chapters of Mine, go to Home">
+      <button class="brand" data-go="home">
         <span class="seal">C</span>
-        <span class="brand-text"><span>Chapters</span><em>of Mine</em></span>
+        <span class="brand-text"><span>Chapters</span> <em>of Mine</em></span><span class="sr">, go to Home</span>
       </button>
       <div class="tabs">${SECTIONS.filter(s => s.id !== 'settings').map(tab).join('')}</div>
       <div class="tabs tabs-bottom">

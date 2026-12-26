@@ -112,7 +112,7 @@ function wellnessLine(iso) {
   const parts = [];
   if (p) parts.push(`Period day ${Math.round((parseLocalDate(iso) - parseLocalDate(p.start)) / 86400000) + 1}`);
   else if (estimatedDays(iso, iso).has(iso)) parts.push('Period may start (estimate)');
-  if (log?.mood) parts.push(`${WMOODS[log.mood].face} ${WMOODS[log.mood].name}`);
+  if (log?.mood && WMOODS[log.mood]) parts.push(`${WMOODS[log.mood].face} ${WMOODS[log.mood].name}`);
   if (log?.energy) parts.push(`energy ${log.energy} of 5`);
   if (!parts.length) return '';
   return `<button class="day-well" data-go="wellness">${icon('leaf', 16)} ${esc(parts.join(' \u00B7 '))}</button>`;
@@ -183,15 +183,16 @@ function monthView(sel, cats) {
     const out = d.getMonth() !== sel.getMonth();
     cells += `
       <button class="mcell${out ? ' out' : ''}${iso === today ? ' today' : ''}${iso === selIso ? ' sel' : ''}" data-day="${iso}"
-        aria-label="${esc(fmt(d, { weekday: 'long', month: 'long', day: 'numeric' }))}${list.length ? `, ${list.length} ${list.length === 1 ? 'event' : 'events'}` : ''}" ${iso === selIso ? 'aria-current="date"' : ''}>
-        <span class="mnum">${d.getDate()}</span>
+        ${iso === selIso ? 'aria-current="date"' : ''}>
+        <span class="sr">${esc(fmt(d, { weekday: 'long', month: 'long', day: 'numeric' }))}${list.length ? `, ${list.length} ${list.length === 1 ? 'event' : 'events'}:` : ''}</span>
+        <span class="mnum" aria-hidden="true">${d.getDate()}</span>
         <span class="mchips">${list.slice(0, 3).map(o => `<span class="mchip${o.done ? ' done' : ''}" style="--ev:${esc(colorOf(o.event))}">${esc(o.event.title || 'Untitled')}</span>`).join('')}${list.length > 3 ? `<span class="mmore">+${list.length - 3} more</span>` : ''}</span>
         ${showCycle && periodOn(iso) ? '<span class="mcycle" aria-hidden="true"></span>' : estimated.has(iso) ? '<span class="mcycle est" aria-hidden="true"></span>' : ''}
         <span class="mdots" aria-hidden="true">${list.slice(0, 4).map(o => `<i style="background:${esc(colorOf(o.event))}"></i>`).join('')}</span>
       </button>`;
   }
   return `
-    <div class="month" role="grid" aria-label="${esc(fmt(sel, { month: 'long', year: 'numeric' }))}">
+    <div class="month" role="group" aria-label="${esc(fmt(sel, { month: 'long', year: 'numeric' }))}">
       <div class="mhead">${names.map(n => `<span>${esc(n)}</span>`).join('')}</div>
       <div class="mgrid">${cells}</div>
     </div>
@@ -210,8 +211,9 @@ function weekView(sel, cats) {
         const list = all.filter(o => o.date === iso);
         return `
         <section class="wday${iso === today ? ' today' : ''}">
-          <button class="wdate" data-day="${iso}" data-view="day" aria-label="Open ${esc(fmt(d, { weekday: 'long', month: 'long', day: 'numeric' }))}">
-            <span>${esc(fmt(d, { weekday: 'short' }))}</span><strong>${d.getDate()}</strong>
+          <button class="wdate" data-day="${iso}" data-view="day">
+            <span class="sr">Open ${esc(fmt(d, { weekday: 'long', month: 'long', day: 'numeric' }))}</span>
+            <span aria-hidden="true">${esc(fmt(d, { weekday: 'short' }))}</span><strong aria-hidden="true">${d.getDate()}</strong>
           </button>
           <div class="wlist">
             ${list.length ? list.map(o => agendaItem(o)).join('') : `<button class="wempty" data-new="${iso}">${icon('plus', 15)} Add</button>`}

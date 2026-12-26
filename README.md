@@ -58,3 +58,10 @@ My Lists: a to-do list for each day (optional times, notes, unfinished tasks can
 - Journal, Wellness and Budget cards hide private details unless "Show private details" is on.
 - Backup reminder on Home once 7 days pass since the last backup (new notebooks: since kv `notebookStarted`; older notebooks are reminded right away). "Remind Me Tomorrow" snoozes (kv `backupSnooze`).
 - Test: /home/user/tools/td.js
+
+## Phase 9: Testing and polish (1.0.1)
+
+- Sweep of every section in all 6 themes, light and dark, at iPad and phone sizes: no script errors, no sideways overflow, no axe-core accessibility violations (contrast included). Script: /home/user/tools/sweep.js (writes /tmp/sweep-<size>.json).
+- Fixes: calendar day buttons and week dates read the full date to VoiceOver; tab buttons no longer carry a stray aria-checked; the Today card titles are proper headings; safer handling of older wellness data.
+- Nutrition "The Week" now shows calories and water as two separate small charts, each with its own scale and goal line, plus a "Show as a table" view.
+- Backup round trip with every record type and a file: /home/user/tools/rt.js.

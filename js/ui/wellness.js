@@ -132,7 +132,7 @@ function historyCard() {
         <ul class="day-logs">
           ${recentLogs.map(l => `<li><button data-logday="${esc(l.date)}">
             <strong>${esc(fmt(l.date, { weekday: 'short', month: 'short', day: 'numeric' }))}</strong>
-            <span>${l.mood ? MOODS[l.mood].face + ' ' : ''}${l.energy ? `Energy ${esc(ENERGY[l.energy].toLowerCase())}` : ''}${l.symptoms.length ? ` \u00B7 ${esc(l.symptoms.slice(0, 3).join(', '))}${l.symptoms.length > 3 ? '\u2026' : ''}` : ''}${l.flow && l.flow !== 'none' ? ` \u00B7 ${esc(FLOWS[l.flow])} flow` : ''}</span>
+            <span>${MOODS[l.mood] ? MOODS[l.mood].face + ' ' : ''}${ENERGY[l.energy] ? `Energy ${esc(ENERGY[l.energy].toLowerCase())}` : ''}${l.symptoms.length ? ` \u00B7 ${esc(l.symptoms.slice(0, 3).join(', '))}${l.symptoms.length > 3 ? '\u2026' : ''}` : ''}${l.flow && l.flow !== 'none' ? ` \u00B7 ${esc(FLOWS[l.flow])} flow` : ''}</span>
           </button></li>`).join('')}
         </ul>` : ''}
     </section>`;

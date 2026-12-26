@@ -51,26 +51,46 @@ function mealItem(m) {
     </button>`;
 }
 
+/** One small bar chart for one measure: a single series, its own scale, and a goal line when one is set. */
+function miniChart(w, iso, { title, value, goal, unit, label }) {
+  const max = Math.max(goal || 0, ...w.days.map(d => value(d) || 0), 1);
+  return `
+    <div class="mini-chart">
+      <p class="mini-title">${esc(title)}</p>
+      <div class="mini-plot" role="group" aria-label="${esc(title)}, last seven days">
+        ${goal ? `<span class="mini-goal" style="bottom:${Math.round(goal / max * 100)}%" aria-hidden="true"><em>Goal ${esc(goal.toLocaleString())}</em></span>` : ''}
+        ${w.days.map(d => {
+          const v = value(d) || 0;
+          const day = d.day.toLocaleDateString(undefined, { weekday: 'long' });
+          return `<button class="mbar${d.iso === iso ? ' sel' : ''}" data-nday="${d.iso}" aria-label="${esc(day)}: ${esc(label(v))}" title="${esc(day)}: ${esc(label(v))}">
+            <span class="mbar-track">${v ? `<i style="height:${Math.max(3, Math.round(v / max * 100))}%"></i>` : ''}</span>
+            <small aria-hidden="true">${esc(d.day.toLocaleDateString(undefined, { weekday: 'narrow' }))}</small>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
 function weekCard(iso) {
   const w = week(iso);
   const s = nutrition.settings;
-  const maxCal = Math.max(s.calorieGoal || 0, ...w.days.map(d => d.calories || 0), 1);
-  const maxWater = Math.max(s.waterGoal || 8, ...w.days.map(d => d.water));
+  const calLabel = v => `${v.toLocaleString()} calories`;
+  const watLabel = v => `${v} ${v === 1 ? 'glass' : 'glasses'} of water`;
   return `
     <section class="nut-week">
       <h2>The Week</h2>
       <p class="soft">${w.loggedDays ? `${w.loggedDays} of 7 days logged${w.avgCalories != null ? ` \u00B7 about ${w.avgCalories.toLocaleString()} calories a day` : ''}${w.avgWater != null ? ` \u00B7 ${w.avgWater} glasses of water a day` : ''}${w.avgProtein != null ? ` \u00B7 ${w.avgProtein} g protein` : ''}.` : 'No meals logged in these seven days yet.'}</p>
-      <div class="week-bars" role="img" aria-label="Calories and water for the last seven days">
-        ${w.days.map(d => `
-          <button class="wbar${d.iso === iso ? ' sel' : ''}" data-nday="${d.iso}" aria-label="${esc(d.day.toLocaleDateString(undefined, { weekday: 'long' }))}: ${d.calories ?? 0} calories, ${d.water} glasses">
-            <span class="wbar-pair">
-              ${s.showMacros ? `<i class="cal" style="height:${Math.round((d.calories || 0) / maxCal * 100)}%"></i>` : ''}
-              <i class="wat" style="height:${Math.round(d.water / maxWater * 100)}%"></i>
-            </span>
-            <small>${esc(d.day.toLocaleDateString(undefined, { weekday: 'narrow' }))}</small>
-          </button>`).join('')}
+      <div class="mini-charts">
+        ${s.showMacros ? miniChart(w, iso, { title: 'Calories', value: d => d.calories, goal: s.calorieGoal, label: calLabel }) : ''}
+        ${miniChart(w, iso, { title: 'Water (glasses)', value: d => d.water, goal: s.waterGoal || 8, label: watLabel })}
       </div>
-      <p class="legend">${s.showMacros ? '<span><i class="cal"></i> Calories</span>' : ''}<span><i class="wat"></i> Water</span></p>
+      <details class="chart-table">
+        <summary>Show as a table</summary>
+        <table>
+          <thead><tr><th scope="col">Day</th>${s.showMacros ? '<th scope="col">Calories</th><th scope="col">Protein</th>' : ''}<th scope="col">Water</th></tr></thead>
+          <tbody>${w.days.map(d => `<tr><th scope="row">${esc(d.day.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}</th>${s.showMacros ? `<td>${d.calories != null ? d.calories.toLocaleString() : '\u2013'}</td><td>${d.protein != null ? `${d.protein} g` : '\u2013'}</td>` : ''}<td>${d.water}</td></tr>`).join('')}</tbody>
+        </table>
+      </details>
     </section>`;
 }
 
