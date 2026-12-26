@@ -5,6 +5,10 @@ import { coverBackground, deskBackground, paperGrain } from './textures.js';
 import { featured } from './featured.js';
 import { requestPersistence, get as storeGet } from './store.js';
 import { drawApp, bindShell } from './ui/shell.js';
+import { loadCalendar, cal, startLabel } from './calendar.js';
+import { startAlerts } from './alerts.js';
+import { esc } from './util.js';
+import { icon } from './sections.js';
 
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 
@@ -50,8 +54,9 @@ function draw(opts = {}) {
 async function start() {
   onTheme(applyTheme);
   onRender(draw);
-  await Promise.all([loadPrefs(), featured.load()]);
+  await Promise.all([loadPrefs(), featured.load(), loadCalendar()]);
   state.ui.installTipHidden = await storeGet('installTipHidden', false);
+  state.ui.lastBackup = await storeGet('lastBackup', null);
   applyTheme();
   darkQuery.addEventListener('change', () => { if (state.prefs.appearance === 'system') { applyTheme(); draw({ keepScroll: true }); } });
 
@@ -62,10 +67,36 @@ async function start() {
     if (id && id !== state.section) go(id);
   });
 
+  startAlerts(showAlert);
   requestPersistence();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(err => console.warn('Offline copy unavailable:', err));
   }
+}
+
+/** An alert card at the top of the screen, for an event alert while the app is open. */
+function showAlert(occ) {
+  const layer = document.getElementById('layer');
+  const card = document.createElement('div');
+  card.className = 'alert-card glass';
+  card.setAttribute('role', 'alert');
+  card.innerHTML = `
+    <span class="alert-icon">${icon('bell', 20)}</span>
+    <span class="alert-text"><strong>${esc(occ.event.title || 'Event')}</strong>
+      <small>${esc(startLabel(occ))} \u00B7 ${esc(occ.day.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }))}</small></span>
+    <button class="text-btn" data-alert="open">View</button>
+    <button class="round-btn" data-alert="close" aria-label="Dismiss">${icon('close', 16)}</button>`;
+  card.addEventListener('click', e => {
+    const b = e.target.closest('[data-alert]');
+    if (!b) return;
+    if (b.dataset.alert === 'open') {
+      state.ui.cal = { ...(state.ui.cal || { view: 'month', hidden: [] }), selected: occ.date };
+      go('calendar');
+    }
+    card.remove();
+  });
+  layer.appendChild(card);
+  setTimeout(() => card.remove(), 60000);
 }
 
 start().catch(err => {

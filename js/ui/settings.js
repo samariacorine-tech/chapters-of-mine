@@ -5,7 +5,11 @@ import { sectionById, sectionIndex, icon } from '../sections.js';
 import { state, setPrefs, applyThemeChoice, restoreDefaults } from '../state.js';
 import { THEMES, HEADING_FONTS, BODY_FONTS, TEXT_SIZES, BACKGROUNDS, COVERS, resolve } from '../themes.js';
 import { coverBackground } from '../textures.js';
-import { confirmDialog, toast } from './dialogs.js';
+import { confirmDialog, toast, openSheet } from './dialogs.js';
+import { createBackup, readBackup, restore, saveFile } from '../backup.js';
+import { notificationsSupported, askNotificationPermission } from '../alerts.js';
+import * as store from '../store.js';
+import { $ } from '../util.js';
 
 const seg = (name, options, current, label) => `
   <div class="segmented" role="radiogroup" aria-label="${esc(label)}">
@@ -149,11 +153,20 @@ export function render() {
 
       ${group('Decorative Accents', `${toggle('rings', 'Binder rings')}${toggle('pageNumbers', 'Page numbers')}${toggle('dividers', 'Chapter dividers')}`)}
 
-      ${group('Privacy', `<p class="privacy">${icon('shield', 22)} <span>Everything you write stays on this device. Chapters of Mine has no account and sends nothing anywhere. Your phone and iPad each keep their own separate copy.</span></p>`,
-        'Backup and restore arrive in Phase 2. The app lock arrives in Phase 7.')}
+      ${group('Your Data', `
+        <p class="privacy">${icon('shield', 22)} <span>Everything you write stays on this device. Chapters of Mine has no account and sends nothing anywhere. Your phone and iPad each keep their own separate copy.</span></p>
+        <div class="set-row"><span>Last backup<br><small class="soft">${state.ui.lastBackup ? esc(new Date(state.ui.lastBackup).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })) : 'No backup yet'}</small></span>
+          <button class="btn small" data-action="backup">${icon('download', 16)} Make a Backup</button></div>
+        <div class="set-row"><span>Restore<br><small class="soft">Bring back everything from a backup file</small></span>
+          <label class="btn small">${icon('upload', 16)} Restore from Backup<input type="file" class="sr" data-restore accept=".chapters,application/json,.json"></label></div>`,
+        'A backup is one file you keep in the Files app or iCloud Drive. Use it to move your entries to a new device or to bring them back if this one is lost. The app lock arrives in Phase 7.')}
+
+      ${group('Event Alerts', `
+        <p class="field-note">While Chapters of Mine is open, event alerts appear at the top of the screen. For alerts when the app is closed, open an event and tap Add to Calendar App.</p>
+        ${notificationsSupported() ? `<div class="set-row"><span>Device notifications</span>${Notification.permission === 'granted' ? '<span class="soft">Allowed</span>' : Notification.permission === 'denied' ? '<span class="soft">Turned off in device Settings</span>' : '<button class="btn small" data-action="notify">Allow</button>'}</div>` : ''}`)}
 
       <button class="btn danger-outline" data-action="restore-defaults">Restore Default Appearance</button>
-      <p class="version">Chapters of Mine &middot; Version 0.2 (Phase 1)</p>
+      <p class="version">Chapters of Mine &middot; Version 0.3 (Phase 2)</p>
     </section>`;
 }
 
@@ -167,6 +180,12 @@ export function bind(root) {
     if (t.dataset.themeId) await switchTheme(t, e);
     else if (t.dataset.pref) await setPrefs({ [t.dataset.pref]: t.dataset.value });
     else if (t.dataset.reset) await setPrefs({ [t.dataset.reset]: null });
+    else if (t.dataset.action === 'backup') openBackupSheet();
+    else if (t.dataset.action === 'notify') {
+      const r = await askNotificationPermission();
+      toast(r === 'granted' ? 'Notifications allowed' : 'Notifications not allowed');
+      setPrefs({}, { rerender: true });
+    }
     else if (t.dataset.action === 'restore-defaults') {
       const ok = await confirmDialog({
         title: 'Restore the default appearance?',
@@ -183,10 +202,127 @@ export function bind(root) {
     else if (t.dataset.prefSelect) setPrefs({ [t.dataset.prefSelect]: t.value });
     else if (t.dataset.prefColor) setPrefs({ [t.dataset.prefColor]: t.value });
     else if (t.dataset.prefRange) setPrefs({ [t.dataset.prefRange]: parseFloat(t.value) });
+    else if (t.hasAttribute('data-restore') && t.files[0]) { const f = t.files[0]; t.value = ''; startRestore(f); }
   });
 
   // Live preview while dragging the cheetah strength, without redrawing the page.
   root.querySelector('[data-pref-range]')?.addEventListener('input', e => {
     setPrefs({ patternStrength: parseFloat(e.target.value) }, { rerender: false });
+  });
+}
+
+// ---------- Backup and restore ----------
+
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const summaryText = s => {
+  const parts = [count(s.events, 'event', 'events'), count(s.categories, 'category', 'categories')];
+  if (s.files) parts.push(count(s.files, 'attached file', 'attached files'));
+  if (s.studies) parts.push(count(s.studies, 'Bible study', 'Bible studies'));
+  return parts.join(', ') + ' and your settings';
+};
+
+function openBackupSheet() {
+  openSheet({
+    title: 'Make a Backup',
+    build(sheet, close) {
+      const body = $('.sheet-body', sheet);
+      body.innerHTML = `
+        <section class="form-group">
+          <p>Your backup holds every event, category, attached file, Bible study and setting on this device.</p>
+          <label class="switch-row"><span>Lock with a password</span><input type="checkbox" class="switch" id="bk-lock" checked></label>
+          <div id="bk-pw">
+            <label class="field"><span>Password</span><input type="password" id="bk-p1" autocomplete="new-password" minlength="4"></label>
+            <label class="field"><span>Type it again</span><input type="password" id="bk-p2" autocomplete="new-password"></label>
+            <p class="field-note">Write this password down somewhere safe. Without it, nobody can open the backup, including you.</p>
+          </div>
+          <button class="btn primary" data-bk="make">Create Backup File</button>
+        </section>
+        <section class="form-group" id="bk-ready" hidden>
+          <h3>Your backup is ready</h3>
+          <p id="bk-summary" class="soft"></p>
+          <button class="btn primary" data-bk="save">${icon('download', 18)} Save Backup File</button>
+          <p class="field-note">On iPad and iPhone, choose Save to Files, then pick iCloud Drive or a folder on the device.</p>
+        </section>`;
+      const lock = $('#bk-lock', body);
+      lock.addEventListener('change', () => { $('#bk-pw', body).hidden = !lock.checked; });
+      let file = null;
+      body.addEventListener('click', async e => {
+        const b = e.target.closest('[data-bk]');
+        if (!b) return;
+        if (b.dataset.bk === 'make') {
+          let pw = '';
+          if (lock.checked) {
+            pw = $('#bk-p1', body).value;
+            if (pw.length < 4) { toast('Please use at least 4 characters'); return; }
+            if (pw !== $('#bk-p2', body).value) { toast('The two passwords do not match'); return; }
+          }
+          b.disabled = true; b.textContent = 'Preparing\u2026';
+          try {
+            const result = await createBackup(pw);
+            file = result.file;
+            state.ui.lastBackup = new Date().toISOString();
+            $('#bk-summary', body).textContent = `${summaryText(result.summary)}${pw ? ', locked with your password' : ''}.`;
+            b.closest('section').hidden = true;
+            $('#bk-ready', body).hidden = false;
+          } catch (err) {
+            console.warn(err);
+            toast('The backup could not be made. Please try again.');
+            b.disabled = false; b.textContent = 'Create Backup File';
+          }
+        } else if (b.dataset.bk === 'save' && file) {
+          const r = await saveFile(file);
+          if (r !== 'cancelled') { toast('Backup saved'); close(); setPrefs({}, { rerender: true }); }
+        }
+      });
+    }
+  });
+}
+
+async function startRestore(file) {
+  let backup;
+  try { backup = await readBackup(file); } catch (err) { toast(err.message); return; }
+  openSheet({
+    title: 'Restore',
+    build(sheet, close) {
+      const body = $('.sheet-body', sheet);
+      const when = backup.created ? backup.created.toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' }) : 'an unknown date';
+      body.innerHTML = `
+        <section class="form-group">
+          <p>This backup was made on <strong>${esc(when)}</strong>.</p>
+          ${backup.locked ? `<label class="field"><span>Backup password</span><input type="password" id="rs-pw" autocomplete="current-password"></label>` : ''}
+          <button class="btn primary" data-rs="open">${backup.locked ? 'Unlock Backup' : 'Continue'}</button>
+        </section>
+        <section class="form-group" id="rs-ready" hidden>
+          <h3>Ready to restore</h3>
+          <p id="rs-summary"></p>
+          <p class="danger-text">Restoring replaces everything now on this device with the backup. Make a backup of this device first if you want to keep anything here.</p>
+          <button class="btn danger" data-rs="restore">Replace and Restore</button>
+        </section>`;
+      let opened = null;
+      body.addEventListener('click', async e => {
+        const b = e.target.closest('[data-rs]');
+        if (!b) return;
+        if (b.dataset.rs === 'open') {
+          try { opened = await backup.open($('#rs-pw', body)?.value || ''); }
+          catch (err) { toast(err.message); return; }
+          $('#rs-summary', body).textContent = `It holds ${summaryText(opened.summary)}.`;
+          b.closest('section').hidden = true;
+          $('#rs-ready', body).hidden = false;
+        } else if (b.dataset.rs === 'restore' && opened) {
+          const ok = await confirmDialog({ title: 'Replace everything on this device?', message: 'Your current entries and settings here will be replaced by the backup. This cannot be undone.', confirm: 'Restore' });
+          if (!ok) return;
+          try {
+            await restore(opened.data);
+            await store.set('restoredAt', new Date().toISOString());
+            close();
+            toast('Backup restored');
+            setTimeout(() => location.reload(), 700);
+          } catch (err) {
+            console.warn(err);
+            toast('The backup could not be restored. Nothing was changed.');
+          }
+        }
+      });
+    }
   });
 }

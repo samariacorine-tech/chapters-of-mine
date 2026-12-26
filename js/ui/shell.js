@@ -5,8 +5,9 @@ import { esc, $, $$ } from '../util.js';
 import * as home from './home.js';
 import * as settings from './settings.js';
 import * as chapter from './chapter.js';
+import * as calendar from './calendar.js';
 
-const screens = { home, settings };
+const screens = { home, settings, calendar };
 const screenFor = id => screens[id] || chapter;
 
 const SIDEBAR_MODES = { expanded: 'Labeled Tabs', compact: 'Icons Only', hidden: 'Hidden' };

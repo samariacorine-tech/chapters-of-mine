@@ -6,16 +6,68 @@ import { featured } from '../featured.js';
 import * as store from '../store.js';
 import { studyCard, openStudyEditor } from './featured-ui.js';
 import { divider } from './chapter.js';
+import { cal, occurrences, startLabel, colorOf, yearsOn, toggleDone } from '../calendar.js';
+import { openEventEditor } from './event-editor.js';
+import { render as rerender } from '../state.js';
 
 const OVERVIEW = [
-  { title: 'Upcoming Appointments', icon: 'clock', detail: "Today's appointments will gather here, in time order.", section: 'calendar' },
-  { title: 'Important Reminders', icon: 'bell', detail: 'Reminders and deadlines due today and tomorrow.', section: 'calendar' },
+  { id: 'appointments', title: "Today's Appointments", icon: 'clock', section: 'calendar' },
+  { id: 'reminders', title: 'Important Reminders', icon: 'bell', section: 'calendar' },
+  { id: 'special', title: 'Upcoming Special Dates', icon: 'gift', section: 'calendar' },
   { title: "Today's Journal", icon: 'pencil', detail: "Start today's page: a diary entry, gratitude or a quiet reflection.", section: 'journal' },
   { title: 'Wellness Today', icon: 'leaf', detail: 'Mood, energy and cycle notes for today, kept private.', section: 'wellness' },
   { title: 'Workout Schedule', icon: 'dumbbell', detail: "Today's planned routine and your recent progress.", section: 'fitness' },
-  { title: 'Nutrition', icon: 'cup', detail: 'Log breakfast, lunch, dinner, snacks and water.', section: 'nutrition' },
-  { title: 'Upcoming Special Dates', icon: 'gift', detail: 'Birthdays and anniversaries in the next 30 days.', section: 'calendar' }
+  { title: 'Nutrition', icon: 'cup', detail: 'Log breakfast, lunch, dinner, snacks and water.', section: 'nutrition' }
 ];
+
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const shortDay = (d, today) => {
+  const diff = Math.round((addDays(d, 0) - addDays(today, 0)) / 86400000);
+  return diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+};
+
+function line(o, label, { check = false } = {}) {
+  return `
+    <li class="ov-line${o.done ? ' done' : ''}" style="--ev:${esc(colorOf(o.event))}">
+      ${check ? `<button class="ev-check small" data-done="${esc(o.event.id)}" data-date="${o.date}" role="checkbox" aria-checked="${o.done}" aria-label="Mark ${esc(o.event.title)} ${o.done ? 'not done' : 'done'}">${o.done ? icon('check', 13) : ''}</button>` : '<i></i>'}
+      <button class="ov-ev" data-ev="${esc(o.event.id)}" data-date="${o.date}"><span>${esc(o.event.title || 'Untitled')}</span><small>${esc(label)}</small></button>
+    </li>`;
+}
+
+/** Live content for the calendar cards on Home. Returns null for sections not built yet. */
+function liveCard(item) {
+  const today = new Date();
+  const t0 = addDays(today, 0);
+  if (item.id === 'appointments') {
+    const list = occurrences(t0, t0).filter(o => o.event.kind === 'appointment');
+    const nowMin = today.getHours() * 60 + today.getMinutes();
+    const upcoming = list.filter(o => o.event.allDay || o.endMin >= nowMin);
+    if (!upcoming.length) return { empty: list.length ? 'All done for today.' : 'Nothing scheduled today.' };
+    return { html: upcoming.slice(0, 4).map(o => line(o, startLabel(o))).join(''), more: upcoming.length - 4 };
+  }
+  if (item.id === 'reminders') {
+    const list = occurrences(t0, addDays(t0, 1)).filter(o => o.event.kind === 'reminder' || o.event.kind === 'deadline');
+    if (!list.length) return { empty: 'No reminders or deadlines today or tomorrow.' };
+    return { html: list.slice(0, 4).map(o => line(o, `${shortDay(o.day, today)}${o.event.allDay ? '' : ' \u00B7 ' + startLabel(o)}`, { check: true })).join(''), more: list.length - 4 };
+  }
+  if (item.id === 'special') {
+    const list = occurrences(t0, addDays(t0, 30)).filter(o => o.event.kind === 'birthday' || o.event.kind === 'anniversary');
+    if (!list.length) return { empty: 'No birthdays or anniversaries in the next 30 days.' };
+    return { html: list.slice(0, 4).map(o => {
+      const y = yearsOn(o);
+      const extra = y ? (o.event.kind === 'birthday' ? ` \u00B7 turns ${y}` : ` \u00B7 ${y} years`) : '';
+      return line(o, shortDay(o.day, today) + extra);
+    }).join(''), more: list.length - 4 };
+  }
+  return null;
+}
+
+const DETAILS = {
+  journal: "Start today's page: a diary entry, gratitude or a quiet reflection.",
+  wellness: 'Mood, energy and cycle notes for today, kept private.',
+  fitness: "Today's planned routine and your recent progress.",
+  nutrition: 'Log breakfast, lunch, dinner, snacks and water.'
+};
 
 function greeting(now) {
   const h = now.getHours();
@@ -73,14 +125,29 @@ export function render() {
       <div class="overview">
         ${OVERVIEW.map(item => {
           const s = sectionById(item.section);
+          const live = liveCard(item);
+          const style = `--tab:var(--tab-${sectionIndex(s.id) % 9})`;
+          if (live) {
+            return `
+          <div class="ov-card live" style="${style}">
+            <span class="ov-top">
+              <span class="ov-icon">${icon(item.icon, 19)}</span>
+              <button class="text-btn small" data-new-kind="${item.id === 'special' ? 'birthday' : item.id === 'reminders' ? 'reminder' : 'appointment'}" aria-label="Add to ${esc(item.title)}">${icon('plus', 16)}</button>
+            </span>
+            <strong>${esc(item.title)}</strong>
+            ${live.html ? `<ul class="ov-list">${live.html}</ul>` : `<span class="ov-detail">${esc(live.empty)}</span>`}
+            ${live.more > 0 ? `<span class="ov-detail">and ${live.more} more</span>` : ''}
+            <button class="ov-link" data-go="calendar">Open Calendar ${icon('arrow', 16)}</button>
+          </div>`;
+          }
           return `
-          <button class="ov-card" data-go="${s.id}" style="--tab:var(--tab-${sectionIndex(s.id) % 9})">
+          <button class="ov-card" data-go="${s.id}" style="${style}">
             <span class="ov-top">
               <span class="ov-icon">${icon(item.icon, 19)}</span>
               <span class="ov-badge" aria-label="Arrives in phase ${s.phase}">Phase ${s.phase}</span>
             </span>
             <strong>${esc(item.title)}</strong>
-            <span class="ov-detail">${esc(item.detail)}</span>
+            <span class="ov-detail">${esc(DETAILS[s.id] || '')}</span>
             <span class="ov-link">Open ${esc(s.title)} ${icon('arrow', 16)}</span>
           </button>`;
         }).join('')}
@@ -94,6 +161,15 @@ let clock = null;
 
 export function bind(root) {
   root.querySelector('[data-action="edit-study"]')?.addEventListener('click', openStudyEditor);
+  root.querySelector('.overview')?.addEventListener('click', async e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.done) { await toggleDone(b.dataset.done, b.dataset.date); rerender({ keepScroll: true }); }
+    else if (b.dataset.ev) { const ev = cal.events.find(x => x.id === b.dataset.ev); if (ev) openEventEditor(ev, b.dataset.date); }
+    else if (b.dataset.newKind) {
+      openEventEditor(null, undefined, b.dataset.newKind);
+    }
+  });
   root.querySelector('[data-action="hide-install"]')?.addEventListener('click', e => {
     state.ui.installTipHidden = true;
     store.set('installTipHidden', true);

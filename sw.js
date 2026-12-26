@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the device so it opens without internet.
 // Your entries are not here: they live in the app's own storage on the device.
-const VERSION = 'chapters-v0.2.0';
+const VERSION = 'chapters-v0.3.0';
 const SHELL = [
   './',
   'index.html',
@@ -16,12 +16,18 @@ const SHELL = [
   'js/util.js',
   'js/bible.js',
   'js/featured.js',
+  'js/calendar.js',
+  'js/alerts.js',
+  'js/backup.js',
+  'js/ics.js',
   'js/ui/shell.js',
   'js/ui/home.js',
   'js/ui/featured-ui.js',
   'js/ui/settings.js',
   'js/ui/chapter.js',
   'js/ui/dialogs.js',
+  'js/ui/calendar.js',
+  'js/ui/event-editor.js',
   'icons/icon-180.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -85,4 +91,15 @@ self.addEventListener('fetch', event => {
       return res;
     }))
   );
+});
+
+// Tapping an event notification opens (or brings forward) the app at the Calendar.
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || './', self.registration.scope).href;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const open = list.find(c => c.url.startsWith(self.registration.scope));
+    if (open) { open.navigate(url).catch(() => {}); return open.focus(); }
+    return self.clients.openWindow(url);
+  }));
 });
