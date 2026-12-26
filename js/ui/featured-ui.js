@@ -4,7 +4,7 @@ import { icon } from '../sections.js';
 import { state, render } from '../state.js';
 import { BOOKS, chaptersIn } from '../bible.js';
 import { ARTWORKS, artworkBackground } from '../textures.js';
-import { featured, reference, endDate, totalDays, dayNumber, isComplete, DURATIONS, LAYOUTS } from '../featured.js';
+import { featured, reference, endDate, totalDays, dayNumber, isComplete, DURATIONS, LAYOUTS, NOTEBOOK } from '../featured.js';
 import { openSheet, confirmDialog, toast } from './dialogs.js';
 
 const fmtDate = iso => parseLocalDate(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -21,7 +21,7 @@ function progress(s) {
 }
 
 /** The card. `editable` adds the Change Study button. */
-export function studyCard(s, { editable = true, compact = false } = {}) {
+export function studyCard(s, { editable = true, compact = false, label = 'Featured Study' } = {}) {
   const art = ARTWORKS[s.artwork] || ARTWORKS.cheetahLeather;
   const accent = s.useThemeColors ? 'var(--accent)' : esc(s.tint);
   const passage = (s.passage || '').trim();
@@ -29,7 +29,7 @@ export function studyCard(s, { editable = true, compact = false } = {}) {
     <article class="study-card layout-${esc(s.layout)} art-${art.light ? 'light' : 'dark'}${compact ? ' compact' : ''}" style="--study-accent:${accent}" aria-label="Featured study: ${esc(s.title)}, ${esc(reference(s))}">
       <div class="study-art" style="background:${artworkBackground(s.artwork, state.prefs.patternStrength)}"></div>
       <div class="study-text">
-        <p class="eyebrow study-eyebrow">Featured Study &middot; ${esc(DURATIONS[s.duration]?.label || 'This Week')}</p>
+        <p class="eyebrow study-eyebrow">${esc(label)} &middot; ${esc(DURATIONS[s.duration]?.label || 'This Week')}</p>
         <h2 class="study-title">${esc(s.title || 'Untitled study')}</h2>
         <p class="study-ref">${esc(reference(s))}</p>
         <p class="study-passage">${passage ? `&ldquo;${esc(passage)}&rdquo;` : 'Add the verses you are studying with Change Study.'}</p>
@@ -41,11 +41,19 @@ export function studyCard(s, { editable = true, compact = false } = {}) {
 
 // ---------- Editor ----------
 
-export function openStudyEditor() {
-  let draft = { ...featured.current };
+/**
+ * Edit a study's details and cover. With no options it edits the study featured on Home.
+ * `study` edits a study from the library; `isNew` adds a new one to the library.
+ */
+export function openStudyEditor(opts = {}) {
+  const library = !!(opts.study || opts.isNew);
+  let draft = structuredClone(opts.study || featured.current);
+  const isNew = !!opts.isNew;
+  const featuredNow = !isNew && featured.isFeatured(draft.id);
+  const cardLabel = featuredNow ? 'Featured Study' : 'Study';
 
   openSheet({
-    title: 'Featured Study',
+    title: isNew ? 'New Study' : library ? 'Study Details' : 'Featured Study',
     wide: true,
     build(sheet, close) {
       const body = $('.sheet-body', sheet);
@@ -54,11 +62,11 @@ export function openStudyEditor() {
       const draw = () => {
         const chapters = chaptersIn(draft.book);
         body.innerHTML = `
-          <div class="editor-preview">${studyCard(draft, { editable: false })}</div>
+          <div class="editor-preview">${studyCard(draft, { editable: false, label: cardLabel })}</div>
 
           <section class="form-group">
             <h3>Study</h3>
-            <label class="field"><span>Study title</span><input id="st-title" type="text" value="${esc(draft.title)}" maxlength="80"></label>
+            <label class="field"><span>Study title</span><input id="st-title" type="text" value="${esc(draft.title)}" maxlength="80" placeholder="For example: Walking in Faith"></label>
             <div class="field-row">
               <label class="field"><span>Book</span>
                 <select id="st-book">${BOOKS.map(b => `<option${b.name === draft.book ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
@@ -113,7 +121,7 @@ export function openStudyEditor() {
             ${draft.useThemeColors ? '' : `<label class="switch-row"><span>Accent color</span><input id="st-tint" type="color" value="${esc(draft.tint)}"></label>`}
           </section>
 
-          ${featured.past.length ? `
+          ${!library && featured.past.length ? `
           <section class="form-group">
             <h3>Earlier featured studies</h3>
             <ul class="past-list">
@@ -129,13 +137,16 @@ export function openStudyEditor() {
           </section>` : ''}
 
           <div class="save-bar">
+            ${library ? `
+            ${isNew ? `<button class="btn" data-act="save">Save to My Studies</button><button class="btn primary" data-act="save-feature">Save and Feature on Home</button>`
+              : `<button class="btn primary" data-act="save">Save Changes</button>`}` : `
             <button class="btn" data-act="save">Save Changes to This Study</button>
-            <button class="btn primary" data-act="save-new">Feature as a New Study</button>
+            <button class="btn primary" data-act="save-new">Feature as a New Study</button>`}
           </div>`;
       };
 
       const refreshPreview = () => {
-        $('.editor-preview', body).innerHTML = studyCard(draft, { editable: false });
+        $('.editor-preview', body).innerHTML = studyCard(draft, { editable: false, label: cardLabel });
         const ref = $('#st-ref', body);
         if (ref) ref.textContent = reference(draft);
       };
@@ -192,10 +203,18 @@ export function openStudyEditor() {
             message: `\u201C${study?.title || 'This study'}\u201D will be removed. This cannot be undone.`
           });
           if (ok) { await featured.deletePast(b.dataset.delete); draw(); }
+        } else if (library && (b.dataset.act === 'save' || b.dataset.act === 'save-feature')) {
+          if (!draft.title.trim()) { toast('Please give the study a title'); $('#st-title', body)?.focus(); return; }
+          draft.title = draft.title.trim();
+          const saved = isNew ? await featured.addStudy(draft) : await featured.saveStudy(draft);
+          if (b.dataset.act === 'save-feature') await featured.feature(saved.id);
+          close(); render({ keepScroll: true });
+          toast(b.dataset.act === 'save-feature' ? 'Study saved and featured on Home' : isNew ? 'Study saved' : 'Study details saved');
+          opts.onSaved?.(saved);
         } else if (b.dataset.act === 'save' || b.dataset.act === 'save-new') {
           if (!draft.title.trim()) { toast('Please give the study a title'); $('#st-title', body)?.focus(); return; }
           draft.title = draft.title.trim();
-          if (b.dataset.act === 'save-new') await featured.featureNew(draft);
+          if (b.dataset.act === 'save-new') await featured.featureNew({ ...draft, ...NOTEBOOK() });
           else await featured.update(draft);
           close(); render({ keepScroll: true });
           toast(b.dataset.act === 'save-new' ? 'New study featured' : 'Study saved');

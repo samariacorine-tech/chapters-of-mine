@@ -19,13 +19,25 @@ export function newStudy() {
     artwork: 'cheetahLeather',
     layout: 'glass',
     useThemeColors: true,
-    tint: '#B8955A'
+    tint: '#B8955A',
+    ...NOTEBOOK()
   };
+}
+
+/** The notebook pages every study carries. */
+export const NOTEBOOK = () => ({ notes: '', reflections: '', lessons: '', prayer: '', highlights: [], entries: [], created: new Date().toISOString() });
+
+/** A blank study for the library (not the Psalm 23 example). */
+export function blankStudy() {
+  return { ...newStudy(), title: '', book: 'John', chapter: 1, verseStart: null, verseEnd: null, passage: '' };
 }
 
 function normalize(s) {
   const d = newStudy();
-  return { ...d, passage: '', ...(s || {}), id: (s && s.id) || d.id };
+  const n = { ...d, passage: '', ...NOTEBOOK(), ...(s || {}), id: (s && s.id) || d.id };
+  n.highlights = Array.isArray(n.highlights) ? n.highlights : [];
+  n.entries = Array.isArray(n.entries) ? n.entries : [];
+  return n;
 }
 
 export function reference(s) {
@@ -89,6 +101,43 @@ export const featured = {
     revived.startDate = localISODate();
     this.past.unshift(this.current);
     this.current = revived;
+    await this.save();
+  },
+
+  /** Every study, the featured one first. */
+  all() { return [this.current, ...this.past]; },
+  byId(id) { return this.all().find(s => s.id === id) || null; },
+  isFeatured(id) { return this.current.id === id; },
+
+  /** Adds a study to the library without featuring it. */
+  async addStudy(study) {
+    const s = normalize({ ...study, id: study.id || uid() });
+    this.past.unshift(s);
+    await this.save();
+    return s;
+  },
+
+  /** Saves any study, featured or not. */
+  async saveStudy(study) {
+    const s = normalize({ ...study, updated: new Date().toISOString() });
+    if (this.current.id === s.id) this.current = s;
+    else {
+      const i = this.past.findIndex(p => p.id === s.id);
+      if (i >= 0) this.past[i] = s; else this.past.unshift(s);
+    }
+    await this.save();
+    return s;
+  },
+
+  /** Puts a library study on Home. A finished study starts a new period from today. */
+  async feature(id) {
+    if (this.current.id === id) return;
+    const i = this.past.findIndex(s => s.id === id);
+    if (i < 0) return;
+    const [s] = this.past.splice(i, 1);
+    if (isComplete(s)) s.startDate = localISODate();
+    this.past.unshift(this.current);
+    this.current = s;
     await this.save();
   },
 

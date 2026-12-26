@@ -14,6 +14,9 @@ import { openMealEditor, waterGlasses, handleWaterClick } from './nutrition.js';
 import { fitness, routinesOn, workoutsOn, workoutSummary } from '../fitness.js';
 import { openWorkout } from './workout.js';
 import { beginWorkout } from './fitness.js';
+import { prayersOn, prayerTitle, prayers } from '../prayer.js';
+import { featured } from '../featured.js';
+import { openNotebook, openPrayerEditor } from './bible.js';
 
 const VIEWS = { month: 'Month', week: 'Week', day: 'Day' };
 
@@ -92,6 +95,7 @@ function dayPanel(sel, cats) {
       ${pages.length ? `<p class="eyebrow soft">Journal</p><div class="jlist compact">${pages.map(entryCard).join('')}</div>` : ''}
       <button class="text-btn day-write" data-write="${iso}">${icon('pencil', 16)} ${pages.length ? 'Write another page for this day' : 'Write a journal page for this day'}</button>
       ${fitnessBlock(iso)}
+      ${bibleBlock(iso)}
     </section>`;
 }
 
@@ -107,6 +111,18 @@ function wellnessLine(iso) {
   if (log?.energy) parts.push(`energy ${log.energy} of 5`);
   if (!parts.length) return '';
   return `<button class="day-well" data-go="wellness">${icon('leaf', 16)} ${esc(parts.join(' \u00B7 '))}</button>`;
+}
+
+function bibleBlock(iso) {
+  const pr = prayersOn(iso);
+  const notes = featured.all().flatMap(st => st.entries.filter(e => e.date === iso).map(e => ({ e, st })));
+  if (!pr.length && !notes.length) return '';
+  return `
+    <p class="eyebrow soft">Bible Study and Prayer</p>
+    <div class="day-meals">
+      ${notes.map(({ st }) => `<button class="day-meal" data-open-study="${esc(st.id)}"><small>Study</small> ${esc(st.title || 'Study')}</button>`).join('')}
+      ${pr.map(p => `<button class="day-meal" data-open-prayer="${esc(p.id)}"><small>${p.answeredOn === iso ? 'Answered' : p.kind === 'request' ? 'Prayer request' : p.kind === 'thanks' ? 'Thanks' : 'Prayer'}</small> ${esc(prayerTitle(p))}</button>`).join('')}
+    </div>`;
 }
 
 function fitnessBlock(iso) {
@@ -301,6 +317,10 @@ export function bind(root) {
     } else if (b.dataset.ev) {
       const ev = cal.events.find(x => x.id === b.dataset.ev);
       if (ev) openEventEditor(ev, b.dataset.date);
+    } else if (b.dataset.openStudy) {
+      openNotebook(b.dataset.openStudy);
+    } else if (b.dataset.openPrayer) {
+      openPrayerEditor(prayers.list.find(p => p.id === b.dataset.openPrayer));
     } else if (b.dataset.workout) {
       const w = fitness.workouts.find(x => x.id === b.dataset.workout);
       if (w) openWorkout(w);

@@ -48,3 +48,28 @@ export async function printEntries(entries, heading = '') {
   // Some browsers do not send afterprint; clean up later in any case.
   setTimeout(done, 120000);
 }
+
+const paras = t => (t || '').trim() ? t.trim().split(/\n{2,}/).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('') : '';
+
+/** Print one Bible study: scripture, notebook pages, highlights, journal notes and linked prayers. */
+export function printStudy(s, prayers = []) {
+  const root = document.getElementById('print-root');
+  const name = s.book === 'Psalms' ? 'Psalm' : s.book;
+  const ref = !s.verseStart ? `${name} ${s.chapter}` : s.verseEnd > s.verseStart ? `${name} ${s.chapter}:${s.verseStart}\u2013${s.verseEnd}` : `${name} ${s.chapter}:${s.verseStart}`;
+  const pages = [['Study notes', s.notes], ['Personal reflections', s.reflections], ['Lessons learned', s.lessons], ['Prayer', s.prayer]].filter(([, t]) => (t || '').trim());
+  root.innerHTML = `
+    <header class="print-cover"><p>Chapters of Mine \u00B7 Bible Study</p><h1>${esc(s.title || 'Study')}</h1></header>
+    <article class="print-entry">
+      <p class="print-meta">${esc(ref)} \u00B7 begun ${esc(longDate(s.startDate))}</p>
+      ${s.passage ? `<h2>Scripture</h2>${paras(s.passage)}` : ''}
+      ${pages.map(([h, t]) => `<h2>${esc(h)}</h2>${paras(t)}`).join('')}
+      ${s.highlights.length ? `<h2>Scripture highlights</h2>${s.highlights.map(h => `<p><strong>${esc(h.ref)}</strong>${h.text ? ` \u201C${esc(h.text)}\u201D` : ''}${h.note ? `<br><em>${esc(h.note)}</em>` : ''}</p>`).join('')}` : ''}
+      ${s.entries.length ? `<h2>Study journal</h2>${[...s.entries].sort((a, b) => a.date.localeCompare(b.date)).map(e => `<p><strong>${esc(longDate(e.date))}</strong><br>${esc(e.text).replace(/\n/g, '<br>')}</p>`).join('')}` : ''}
+      ${prayers.length ? `<h2>Prayers</h2>${prayers.map(p => `<p><strong>${esc(p.title || 'Prayer')}</strong>${p.forWhom ? ` (for ${esc(p.forWhom)})` : ''}${p.text ? `<br>${esc(p.text).replace(/\n/g, '<br>')}` : ''}${p.answered ? `<br><em>Answered ${esc(longDate(p.answeredOn))}${p.answer ? `: ${esc(p.answer)}` : ''}</em>` : ''}</p>`).join('')}` : ''}
+    </article>
+    <footer class="print-foot">Chapters of Mine \u00B7 My Life. My Growth. My Chapters.</footer>`;
+  const done = () => { root.innerHTML = ''; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  window.print();
+  setTimeout(done, 120000);
+}

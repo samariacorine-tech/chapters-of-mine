@@ -956,6 +956,69 @@ i.wat { background: #6FA3C8; }
 .demo .cable, .demo .band { stroke: color-mix(in srgb, var(--accent) 80%, #8A3A1C); stroke-width: 2.2; fill: none; stroke-linecap: round; }
 .demo .bar { stroke: #3B3330; stroke-width: 4; stroke-linecap: round; }
 
+/* ---------- Bible Study ---------- */
+
+.bible-feature { display: grid; gap: 12px; margin-bottom: 24px; }
+.feature-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.study-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; margin-bottom: 12px; }
+.study-tile { display: grid; gap: 8px; text-align: left; color: var(--ink); }
+.tile-cover { position: relative; aspect-ratio: 3 / 4; border-radius: 6px 16px 16px 6px; padding: 18px 16px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; overflow: hidden;
+  box-shadow: inset 6px 0 0 rgba(0, 0, 0, .22), inset 8px 0 0 rgba(255, 255, 255, .08), 0 8px 18px rgba(0, 0, 0, .18); outline: 1px solid color-mix(in srgb, var(--study-accent) 50%, transparent); }
+.tile-cover::after { content: ""; position: absolute; inset: 7px 7px 7px 13px; border: .6px solid color-mix(in srgb, var(--study-accent) 60%, transparent); border-radius: 4px 11px 11px 4px; pointer-events: none; }
+.tile-cover.art-dark { color: #F6EBDA; }
+.tile-cover.art-dark .tile-title { text-shadow: 0 1px 6px rgba(0, 0, 0, .55); }
+.tile-cover.art-light { color: #3A2A1E; }
+.tile-title { position: relative; font-family: var(--font-head); font-size: 1.3rem; line-height: 1.15; }
+.tile-ref { position: relative; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; color: var(--study-accent); filter: brightness(1.15); }
+.tile-badge { position: absolute; top: 12px; right: 12px; padding: 3px 9px; border-radius: 999px; font-size: .66rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #fff; background: var(--study-accent); }
+.tile-meta { display: grid; gap: 1px; padding: 0 2px; }
+.tile-meta small { color: var(--ink-soft); font-size: .78rem; }
+.study-tile:active .tile-cover { transform: scale(.98); }
+
+.prayer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.prayer-list { display: grid; gap: 8px; }
+.prayer-row { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 16px; text-align: left; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); }
+.prayer-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--accent); color: #fff; }
+.prayer-row.kind-thanks .prayer-dot { border-color: #C9A24B; border-style: dotted; }
+.prayer-row.kind-prayer .prayer-dot { border-style: dashed; }
+.prayer-row.answered .prayer-dot { background: var(--accent); }
+.prayer-text { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.prayer-text small { color: var(--ink-soft); font-size: .8rem; }
+.prayer-text em { font-size: .86rem; color: var(--ink); opacity: .85; }
+.answered-box { padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+
+.hl-filter { display: flex; flex-wrap: wrap; gap: 6px; }
+.hl-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 12px; border-radius: 999px; font-size: .82rem; border: 1px solid var(--rule); background: var(--paper); color: var(--ink-soft); }
+.hl-chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--hl); }
+.hl-chip.on { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+.hl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.hl-card { border-radius: 14px; background: linear-gradient(90deg, color-mix(in srgb, var(--hl) 26%, var(--paper)) 0 6px, color-mix(in srgb, var(--hl) 10%, var(--paper)) 6px); border: 1px solid color-mix(in srgb, var(--hl) 35%, var(--rule)); }
+.hl-open { width: 100%; display: grid; gap: 6px; padding: 14px 16px 14px 20px; text-align: left; color: var(--ink); }
+.hl-ref { font-size: .74rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--hl) 65%, var(--ink)); }
+.hl-text { font-family: var(--font-head); font-size: 1.1rem; line-height: 1.35; }
+.hl-note { font-size: .86rem; color: var(--ink-soft); }
+
+.nb-cover .study-card { min-height: 220px; }
+.nb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 4px; }
+.nb-page textarea { background: var(--paper-grain), var(--paper); line-height: 1.6; }
+.nb-entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.nb-entry { width: 100%; display: grid; gap: 2px; padding: 10px 14px; border-radius: 12px; text-align: left; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); }
+.nb-entry small { color: var(--ink-soft); font-weight: 600; font-size: .76rem; }
+.nb-entry span { white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.saved-tag { font-size: .78rem; color: var(--ink-soft); }
+
+@media (max-width: 760px) {
+  .study-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .tile-title { font-size: 1.05rem; }
+  .tile-cover { padding: 14px 12px; }
+  .prayer-actions .btn { flex: 1 1 auto; }
+  .hl-list { grid-template-columns: 1fr; }
+  .bible .jtools .segmented { display: flex; flex-wrap: nowrap; overflow-x: auto; width: 100%; scrollbar-width: none; }
+  .bible .jtools .segmented button { flex: none; }
+  .feature-actions .btn { flex: 1; }
+  .saved-tag { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
