@@ -2,7 +2,7 @@
 import { esc, roman, localISODate, parseLocalDate } from '../util.js';
 import { sectionIndex, icon } from '../sections.js';
 import { state, render as rerender } from '../state.js';
-import { MUSCLES, GROUPS } from '../exercises.js';
+import { MUSCLES, GROUPS, difficultyOf } from '../exercises.js';
 import { anatomySVG, anatomyPair } from '../anatomy.js';
 import { fitness, exercisesFor, exerciseName, routinesOn, routineMuscles, startWorkout, saveWorkout, unfinished, finished,
   workoutSummary, workoutsOn, weekly, musclesThisWeek, streak, trend, allExercises, saveFitnessSettings } from '../fitness.js';
@@ -120,7 +120,7 @@ function exercisesTab() {
         <ul class="ex-list">
           ${list.map(e => `<li><button class="ex-item" data-exercise="${esc(e.id)}">
             <span class="ex-mini">${anatomySVG(e.primary.some(m => MUSCLES[m].side === 'back') && !e.primary.some(m => MUSCLES[m].side === 'front') ? 'back' : 'front', Object.fromEntries([...e.secondary.map(m => [m, 0.35]), ...e.primary.map(m => [m, 1])]))}</span>
-            <span class="attach-text"><strong>${esc(e.name)}</strong><small>${esc(e.primary.map(m => MUSCLES[m].name).join(', '))} \u00B7 ${esc(e.equipment)}${e.builtIn ? '' : ' \u00B7 yours'}</small></span>
+            <span class="attach-text"><strong>${esc(e.name)}</strong><small>${esc(e.primary.map(m => MUSCLES[m].name).join(', '))} \u00B7 ${esc(e.equipment)}${e.builtIn ? ` \u00B7 ${difficultyOf(e)}` : ' \u00B7 yours'}</small></span>
             ${icon('next', 18)}
           </button></li>`).join('') || '<li class="empty">No exercises match.</li>'}
         </ul>

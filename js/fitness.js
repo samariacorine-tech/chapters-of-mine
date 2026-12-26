@@ -103,7 +103,7 @@ export function startWorkout(routine = null, date = localISODate()) {
     id: uid(), type: 'workout', date, routineId: routine?.id || null, name: routine?.name || 'Workout',
     startedAt: new Date().toISOString(), finishedAt: null, notes: '',
     items: (routine?.items || []).map(i => ({
-      exerciseId: i.exerciseId,
+      exerciseId: i.exerciseId, restSec: i.restSec ?? null,
       sets: Array.from({ length: Math.max(1, i.sets || 3) }, () => ({ reps: i.reps ?? '', weight: i.weight ?? '', done: false }))
     }))
   };

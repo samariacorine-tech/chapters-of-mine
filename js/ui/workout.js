@@ -2,7 +2,8 @@
 import { esc, $, localISODate, parseLocalDate } from '../util.js';
 import { icon } from '../sections.js';
 import { render } from '../state.js';
-import { MUSCLES, GROUPS, EQUIPMENT } from '../exercises.js';
+import { MUSCLES, GROUPS, EQUIPMENT, difficultyOf, suggestion } from '../exercises.js';
+import { demoSVG, animateDemos, motionReduced } from '../demos.js';
 import { anatomyPair, levelsFor } from '../anatomy.js';
 import { fitness, allExercises, exerciseById, exerciseName, exercisesFor, saveCustomExercise, deleteCustomExercise, exerciseUse,
   newRoutine, saveRoutine, deleteRoutine, saveWorkout, deleteWorkout, lastTime, trend, workoutSummary } from '../fitness.js';
@@ -19,6 +20,33 @@ export const setsLabel = sets => {
 };
 
 const muscleNames = list => list.map(m => MUSCLES[m]?.name || m).join(', ');
+const restLabel = sec => !sec ? 'No rest needed' : sec < 60 ? `${sec} seconds` : sec % 60 ? `${Math.floor(sec / 60)} min ${sec % 60} sec` : `${sec / 60} ${sec === 60 ? 'minute' : 'minutes'}`;
+const planLabel = g => g.unit === 'minutes' ? `${g.amount} minutes` : `${g.sets} sets of ${g.amount}${g.unit === 'seconds' ? ' seconds' : ''}`;
+
+/** The moving demonstration with a pause button. */
+export function demoBlock(e) {
+  const svg = demoSVG(e.id, `Demonstration of ${e.name}`);
+  if (!svg) return '';
+  const still = motionReduced();
+  return `<figure class="demo-card">
+      ${svg.replace('<svg class="demo"', `<svg class="demo" data-paused="${still ? '1' : '0'}"`)}
+      <figcaption><span>Demonstration</span><button class="text-btn small" data-demo-toggle aria-pressed="${!still}">${still ? 'Play' : 'Pause'}</button></figcaption>
+    </figure>`;
+}
+
+export function bindDemo(root) {
+  animateDemos();
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-demo-toggle]');
+    if (!b) return;
+    const svg = b.closest('.demo-card').querySelector('svg.demo');
+    const playing = svg.dataset.paused !== '1';
+    svg.dataset.paused = playing ? '1' : '0';
+    b.textContent = playing ? 'Play' : 'Pause';
+    b.setAttribute('aria-pressed', String(!playing));
+    animateDemos();
+  });
+}
 
 /** A small line chart of best sets over time (single series, one axis). */
 export function trendChart(points) {
@@ -60,11 +88,15 @@ export function openExerciseDetail(id) {
     title: e.name, wide: true,
     build(sheet, close) {
       const body = $('.sheet-body', sheet);
+      const g = e.builtIn ? suggestion(e) : null;
+      const level = difficultyOf(e);
       body.innerHTML = `
+        ${demoBlock(e)}
         <div class="ex-detail">
           ${anatomyPair(levelsFor(e), { label: `Muscles worked by ${e.name}` })}
           <div class="ex-info">
-            <p class="eyebrow">${esc(e.equipment)}${e.kind !== 'strength' ? ` \u00B7 ${e.kind === 'cardio' ? 'Cardio' : 'Mobility'}` : ''}${e.builtIn ? '' : ' \u00B7 Your exercise'}</p>
+            <p class="eyebrow">${esc(e.equipment)}${e.kind !== 'strength' ? ` \u00B7 ${e.kind === 'cardio' ? 'Cardio' : 'Mobility'}` : ''}${level ? ` \u00B7 ${level}` : ''}${e.builtIn ? '' : ' \u00B7 Your exercise'}</p>
+            ${g ? `<p><strong>Try:</strong> ${esc(planLabel(g))}${g.rest ? `, resting ${esc(restLabel(g.rest))} between sets` : ''}</p>` : ''}
             <p><span class="mus-key main"></span><strong>Main:</strong> ${esc(muscleNames(e.primary))}</p>
             ${e.secondary.length ? `<p><span class="mus-key"></span><strong>Also works:</strong> ${esc(muscleNames(e.secondary))}</p>` : ''}
             ${last ? `<p class="soft">Last time (${esc(fmtDate(last.date))}): ${esc(setsLabel(last.sets))}</p>` : ''}
@@ -76,6 +108,7 @@ export function openExerciseDetail(id) {
         <p class="field-note">Move gently and stop if anything hurts. Check with a doctor before starting a new program.</p>
         ${e.builtIn ? '' : `<div class="event-actions form-group"><button class="btn" data-act="edit">${icon('pencil', 18)} Edit Exercise</button>
           <button class="btn danger-outline" data-act="delete">${icon('trash', 18)} Delete Exercise</button></div>`}`;
+      bindDemo(body);
       sheet.addEventListener('click', async ev => {
         const b = ev.target.closest('[data-act]');
         if (!b) return;
@@ -215,6 +248,7 @@ export function openRoutineEditor(existing = null) {
                   <label class="field"><span>Sets</span><input type="number" min="1" max="20" inputmode="numeric" data-f="sets" data-i="${i}" value="${it.sets ?? 3}"></label>
                   <label class="field"><span>Reps</span><input type="number" min="0" max="500" inputmode="numeric" data-f="reps" data-i="${i}" value="${it.reps ?? ''}"></label>
                   <label class="field"><span>Weight (${unit()})</span><input type="number" min="0" step="any" inputmode="decimal" data-f="weight" data-i="${i}" value="${it.weight ?? ''}" placeholder="Optional"></label>
+                  <label class="field"><span>Rest (sec)</span><input type="number" min="0" max="600" step="5" inputmode="numeric" data-f="restSec" data-i="${i}" value="${it.restSec ?? ''}" placeholder="60"></label>
                 </div>
               </li>`).join('')}</ol>` : '<p class="empty">No exercises yet.</p>'}
             <button class="btn" data-act="add">${icon('plus', 16)} Add Exercises</button>
@@ -240,7 +274,8 @@ export function openRoutineEditor(existing = null) {
           const ids = await pickExercises();
           for (const id of ids) {
             const ex = exerciseById(id);
-            d.items.push({ exerciseId: id, sets: 3, reps: ex?.kind === 'cardio' ? 10 : ex?.id === 'plank' || ex?.id === 'side-plank' ? 30 : 10, weight: null });
+            const g = suggestion(ex) || { sets: 3, amount: 10, rest: 60 };
+            d.items.push({ exerciseId: id, sets: g.sets, reps: g.amount, weight: null, restSec: g.rest });
           }
           draw();
         } else if (b.dataset.act === 'save') {
@@ -286,7 +321,7 @@ export function openWorkout(workout) {
                 <button class="ri-name" data-info="${esc(it.exerciseId)}">${esc(ex?.name || it.name || 'Removed exercise')}</button>
                 <button class="round-btn" data-rmex="${i}" aria-label="Remove exercise">${icon('trash', 16)}</button>
               </div>
-              ${last ? `<p class="field-note">Last time: ${esc(setsLabel(last.sets))}</p>` : ''}
+              ${last || it.restSec ? `<p class="field-note">${last ? `Last time: ${esc(setsLabel(last.sets))}` : ''}${last && it.restSec ? ' \u00B7 ' : ''}${it.restSec ? `Rest ${esc(restLabel(it.restSec))} between sets` : ''}</p>` : ''}
               <div class="set-grid">
                 <span>Set</span><span>Reps</span><span>${esc(unit())}</span><span>Done</span><span></span>
                 ${it.sets.map((st, j) => `

@@ -847,7 +847,7 @@ i.wat { background: #6FA3C8; }
 .ri-move { display: flex; gap: 4px; }
 .ri-move .round-btn, .wk-ex .round-btn { width: 34px; height: 34px; }
 .round-btn:disabled { opacity: .3; }
-.ri-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ri-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .ri-fields .field input { min-height: 40px; padding: 8px 10px; }
 .sym.fit.on { background: var(--accent); border-color: var(--accent); }
 
@@ -929,9 +929,32 @@ i.wat { background: #6FA3C8; }
   .vbars { gap: 4px; }
   .vbar small { font-size: .58rem; }
   .set-grid { grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1fr) 36px 30px; gap: 6px; }
-  .ri-fields { gap: 6px; }
+  .ri-fields { gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .plan-row { flex-wrap: wrap; }
 }
+
+/* Exercise demonstrations */
+.demo-card { margin: 0 0 16px; padding: 12px 12px 6px; border-radius: 18px; background: color-mix(in srgb, var(--paper-shade) 55%, var(--paper)); border: 1px solid var(--rule); display: grid; gap: 4px; }
+.demo { width: 100%; max-height: 260px; display: block; }
+.demo-card figcaption { display: flex; align-items: center; justify-content: space-between; font-size: .72rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
+.demo-card figcaption .text-btn { letter-spacing: 0; text-transform: none; font-size: .85rem; }
+.demo .floor { stroke: color-mix(in srgb, var(--ink) 25%, transparent); stroke-width: 1.5; }
+.demo .limb { fill: none; stroke: color-mix(in srgb, var(--ink) 88%, var(--accent)); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.demo .limb.edge { stroke: color-mix(in srgb, var(--paper) 85%, var(--ink)); stroke-width: 10; }
+.demo .neck { stroke-width: 6; }
+.demo .far .limb { stroke: color-mix(in srgb, var(--ink) 38%, var(--paper)); }
+.demo .torso-line { fill: none; stroke: color-mix(in srgb, var(--ink) 88%, var(--accent)); stroke-width: 12; stroke-linecap: round; }
+.demo .torso { fill: color-mix(in srgb, var(--ink) 88%, var(--accent)); stroke: color-mix(in srgb, var(--ink) 88%, var(--accent)); stroke-width: 6; stroke-linejoin: round; }
+.demo .head { fill: color-mix(in srgb, var(--ink) 88%, var(--accent)); }
+.demo .prop { fill: color-mix(in srgb, var(--accent) 45%, var(--paper)); }
+.demo .prop.soft { fill: color-mix(in srgb, var(--accent) 18%, var(--paper)); }
+.demo .prop-leg { fill: color-mix(in srgb, var(--accent) 55%, var(--ink)); opacity: .55; }
+.demo .mat { fill: color-mix(in srgb, var(--accent) 40%, var(--paper)); }
+.demo .pad { stroke: color-mix(in srgb, var(--accent) 45%, var(--paper)); stroke-width: 9; stroke-linecap: round; }
+.demo .dm circle, .demo .dm rect, .demo .plate circle { fill: #3B3330; }
+.demo .dm-in { fill: #8F8580 !important; }
+.demo .cable, .demo .band { stroke: color-mix(in srgb, var(--accent) 80%, #8A3A1C); stroke-width: 2.2; fill: none; stroke-linecap: round; }
+.demo .bar { stroke: #3B3330; stroke-width: 4; stroke-linecap: round; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

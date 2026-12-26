@@ -210,3 +210,25 @@ export const BUILT_IN = [
     'Breathe in as you drop your belly and lift your chest.',
     'Breathe out as you round your back toward the ceiling. Move slowly.'], 'mobility')
 ];
+
+// Difficulty and a suggested starting plan for each built-in exercise.
+const INTERMEDIATE = new Set(['bb-bench', 'incline-press', 'ohp', 'bent-row', 'bb-squat', 'deadlift', 'hip-thrust', 'kb-swing', 'tricep-dip', 'side-plank', 'mountain-climber', 'rdl', 'db-fly', 'overhead-ext']);
+const HOLDS = { plank: 30, 'side-plank': 20 };
+const MINUTES = { walk: 20 };
+const HEAVY = new Set(['bb-bench', 'bb-squat', 'deadlift', 'bent-row', 'hip-thrust', 'ohp', 'incline-press', 'rdl']);
+
+export function difficultyOf(e) {
+  if (!e?.builtIn) return e?.difficulty || null;
+  return INTERMEDIATE.has(e.id) ? 'Intermediate' : 'Beginner';
+}
+
+/** A sensible starting point: sets, reps (or seconds or minutes) and rest between sets. */
+export function suggestion(e) {
+  if (!e) return null;
+  if (MINUTES[e.id]) return { sets: 1, amount: MINUTES[e.id], unit: 'minutes', rest: 0 };
+  if (HOLDS[e.id]) return { sets: 3, amount: HOLDS[e.id], unit: 'seconds', rest: 45 };
+  if (e.kind === 'cardio') return { sets: 3, amount: 30, unit: 'seconds', rest: 30 };
+  if (e.kind === 'mobility') return { sets: 2, amount: 8, unit: 'reps', rest: 15 };
+  if (HEAVY.has(e.id)) return { sets: 3, amount: 8, unit: 'reps', rest: 90 };
+  return { sets: 3, amount: e.id === 'calf-raise' || e.id === 'crunch' ? 15 : 10, unit: 'reps', rest: 60 };
+}

@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the device so it opens without internet.
 // Your entries are not here: they live in the app's own storage on the device.
-const VERSION = 'chapters-v0.6.0';
+const VERSION = 'chapters-v0.6.1';
 const SHELL = [
   './',
   'index.html',
@@ -28,6 +28,7 @@ const SHELL = [
   'js/exercises.js',
   'js/anatomy.js',
   'js/fitness.js',
+  'js/demos.js',
   'js/ui/shell.js',
   'js/ui/home.js',
   'js/ui/featured-ui.js',
