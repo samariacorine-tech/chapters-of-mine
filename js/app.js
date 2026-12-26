@@ -78,7 +78,7 @@ function askName() {
     build(sheet, close) {
       sheet.querySelector('.sheet-body').insertAdjacentHTML('beforeend', `
         <form class="welcome-name" data-welcome>
-          <p>This is your private binder. Everything you write stays on this device.</p>
+          <p>This is your private binder. ${cloudOn() ? 'Everything you write stays on this device unless you sign in, and then it is locked so only you can read it.' : 'Everything you write stays on this device.'}</p>
           <label class="field"><span>What should we call you?</span>
             <input id="welcome-name" type="text" autocapitalize="words" autocomplete="given-name" maxlength="40" placeholder="Your name"></label>
           <div class="event-actions">

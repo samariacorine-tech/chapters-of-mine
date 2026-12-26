@@ -1125,7 +1125,8 @@ input[type="range"] { accent-color: var(--accent); width: min(260px, 100%); }
 .theme-fade, .theme-fade * { transition: background-color .6s ease, color .6s ease, border-color .6s ease, fill .6s ease !important; }
 .theme-name { font-size: 1.12rem; }
 [hidden] { display: none !important; }
-.sheet-head h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-head { grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); }
+.sheet-head h2 { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
 
 /* ---------- App lock ---------- */
 .lock { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); background: var(--lock-cover), #2B1E16; background-size: cover; overflow-y: auto; }
