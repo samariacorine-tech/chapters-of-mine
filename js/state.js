@@ -35,6 +35,12 @@ export async function loadPrefs() {
   state.ui.askName = true; // a brand-new notebook: ask who it belongs to
 }
 
+/** Re-reads settings after the notebook changed on another device. */
+export async function reloadPrefs() {
+  const saved = await store.get('prefs', null);
+  state.prefs = normalizePrefs(saved && typeof saved.name === 'string' ? saved : { ...(saved || {}), name: state.prefs.name });
+}
+
 /** Changes appearance settings, saves them, and redraws the app. */
 export async function setPrefs(patch, { rerender = true } = {}) {
   state.prefs = normalizePrefs({ ...state.prefs, ...patch });

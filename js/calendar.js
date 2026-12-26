@@ -49,7 +49,7 @@ export async function loadCalendar() {
   cal.categories = categories.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   if (!cal.categories.length && !(await store.get('categoriesSeeded', false))) {
     // First run: a starter set of categories. They can be renamed, recolored or deleted.
-    cal.categories = DEFAULT_CATEGORIES.map(([name, color], order) => ({ id: uid(), type: 'category', name, color, order }));
+    cal.categories = DEFAULT_CATEGORIES.map(([name, color], order) => ({ id: `cat-default-${order}`, type: 'category', name, color, order }));
     for (const c of cal.categories) await store.putRecord(c);
     await store.set('categoriesSeeded', true);
   }

@@ -1,5 +1,8 @@
 // Chapters of Mine: start-up, theme application and drawing the binder.
-import { state, onRender, onTheme, loadPrefs, go, setPrefs } from './state.js';
+import { state, onRender, onTheme, loadPrefs, reloadPrefs, go, setPrefs } from './state.js';
+import { loadCloud, onRemoteChanges, onStatus, cloud } from './sync.js';
+import { openAccountSheet } from './ui/account.js';
+const cloudOn = () => cloud.available;
 import { openSheet, toast } from './ui/dialogs.js';
 import { resolve, HEADING_FONTS, BODY_FONTS, TEXT_SIZES, coverInk } from './themes.js';
 import { coverBackground, deskBackground, paperGrain } from './textures.js';
@@ -83,8 +86,10 @@ function askName() {
             <button type="submit" class="btn primary">Begin My Story</button>
           </div>
           <p class="field-note">You can change your name any time in Settings.</p>
+          ${cloudOn() ? '<button type="button" class="btn ghost welcome-signin" data-welcome-signin>I already have an account. Sign In</button>' : ''}
         </form>`);
       const input = sheet.querySelector('#welcome-name');
+      sheet.querySelector('[data-welcome-signin]')?.addEventListener('click', () => { close(); openAccountSheet(); });
       sheet.querySelector('[data-skip]').addEventListener('click', async () => { await setPrefs({ name: '' }); close(); });
       sheet.querySelector('[data-welcome]').addEventListener('submit', async e => {
         e.preventDefault();
@@ -149,13 +154,27 @@ function watchLock() {
   }, 10000);
 }
 
+const loadAll = () => Promise.all([featured.load(), loadCalendar(), loadJournal(), loadFiles(), loadWellness(), loadNutrition(), loadFitness(), loadPrayers(), loadLists(), loadBudget(), loadToday(), loadBoards()]);
+
+/** Entries changed on another device: read everything again and redraw, without interrupting an open form. */
+async function refreshFromCloud() {
+  if (document.querySelector('#layer .sheet')) { setTimeout(refreshFromCloud, 3000); return; }
+  await reloadPrefs();
+  await loadAll();
+  applyTheme();
+  draw({ keepScroll: true });
+}
+
 async function start() {
   onTheme(applyTheme);
   onRender(draw);
   await loadSecurity();
   await loadPrefs(); // first, so a brand-new notebook is recognized before anything is saved
   locked = security.enabled; // decided before anything is drawn
-  await Promise.all([featured.load(), loadCalendar(), loadJournal(), loadFiles(), loadWellness(), loadNutrition(), loadFitness(), loadPrayers(), loadLists(), loadBudget(), loadToday(), loadBoards()]);
+  await loadAll();
+  await loadCloud();
+  onRemoteChanges(refreshFromCloud);
+  onStatus(() => { if (state.section === 'settings' && !document.querySelector('#layer .sheet')) draw({ keepScroll: true }); });
   state.ui.installTipHidden = await storeGet('installTipHidden', false);
   state.ui.lastBackup = await storeGet('lastBackup', null);
   state.ui.backupSnooze = await storeGet('backupSnooze', null);

@@ -77,7 +77,7 @@ export async function get(key, fallback = null) {
   }
 }
 
-export async function set(key, value) {
+async function setRaw(key, value) {
   const db = await openDB();
   try {
     if (db) await tx(db, ['kv'], 'readwrite', s => s.kv.put(value, key));
@@ -102,7 +102,7 @@ export async function records(type) {
 }
 
 /** Saves a record. Throws if it could not be written, so callers can tell the person. */
-export async function putRecord(record) {
+async function putRecordRaw(record) {
   if (!record?.id || !record.type) throw new Error('A record needs an id and a type');
   const db = await openDB();
   if (db) { await tx(db, ['records'], 'readwrite', s => s.records.put(record)); return record; }
@@ -110,7 +110,7 @@ export async function putRecord(record) {
   return record;
 }
 
-export async function deleteRecord(id) {
+async function deleteRecordRaw(id) {
   const db = await openDB();
   if (db) return tx(db, ['records'], 'readwrite', s => s.records.delete(id));
   const map = lsRecords(); delete map[id]; lsSaveRecords(map);
@@ -121,7 +121,7 @@ export async function deleteRecord(id) {
 export const filesSupported = async () => !!(await openDB());
 
 /** Stores a file. `file` is a Blob or File. Returns the saved descriptor (without the bytes). */
-export async function putBlob(id, file) {
+async function putBlobRaw(id, file) {
   const db = await openDB();
   if (!db) throw new Error('Attachments need the browser database, which is not available here.');
   const entry = { id, name: file.name || 'Attachment', type: file.type || 'application/octet-stream', size: file.size, added: new Date().toISOString(), blob: file };
@@ -136,7 +136,7 @@ export async function getBlob(id) {
   return (await tx(db, ['blobs'], 'readonly', s => req(s.blobs.get(id)))) || null;
 }
 
-export async function deleteBlob(id) {
+async function deleteBlobRaw(id) {
   const db = await openDB();
   if (db) await tx(db, ['blobs'], 'readwrite', s => s.blobs.delete(id));
 }
@@ -145,7 +145,7 @@ export async function deleteBlob(id) {
 
 /** Everything on this device: settings, records and files. */
 /** Settings that stay on this device and are never put in a backup. */
-const LOCAL_ONLY = ['security'];
+const LOCAL_ONLY = ['security', 'cloud', 'cloudState'];
 
 export async function exportAll() {
   const db = await openDB();
@@ -167,6 +167,33 @@ export async function exportAll() {
   });
 }
 
+// ---------- Change notices (used by sync) ----------
+
+const listeners = new Set();
+/** `fn({ kind: 'kv'|'r'|'b'|'all', id, deleted })` runs after each saved change made in the app. */
+export const onChange = fn => { listeners.add(fn); return () => listeners.delete(fn); };
+const notify = c => { for (const fn of listeners) { try { fn(c); } catch (err) { console.warn(err); } } };
+
+export async function set(key, value) { const ok = await setRaw(key, value); if (ok) notify({ kind: 'kv', id: key }); return ok; }
+export async function putRecord(record) { const r = await putRecordRaw(record); notify({ kind: 'r', id: record.id }); return r; }
+export async function deleteRecord(id) { await deleteRecordRaw(id); notify({ kind: 'r', id, deleted: true }); }
+export async function putBlob(id, file) { const r = await putBlobRaw(id, file); notify({ kind: 'b', id }); return r; }
+export async function deleteBlob(id) { await deleteBlobRaw(id); notify({ kind: 'b', id, deleted: true }); }
+
+/** The same writes without change notices, for copies that arrive from the cloud. */
+export const quiet = {
+  set: setRaw, putRecord: putRecordRaw,
+  async deleteKey(key) { const db = await openDB(); if (db) await tx(db, ['kv'], 'readwrite', s => s.kv.delete(key)); else localStorage.removeItem(LS_PREFIX + key); }, deleteRecord: deleteRecordRaw, deleteBlob: deleteBlobRaw,
+  /** Stores a blob entry exactly as it came (keeps its name, type and date). */
+  async putBlobEntry(entry) { const db = await openDB(); if (db) await tx(db, ['blobs'], 'readwrite', s => s.blobs.put(entry, entry.id)); }
+};
+
+export async function getRecord(id) {
+  const db = await openDB();
+  if (db) return (await tx(db, ['records'], 'readonly', s => req(s.records.get(id)))) || null;
+  return lsRecords()[id] || null;
+}
+
 /** Replaces everything on this device with `data`, in one step: it all goes in, or nothing changes. */
 export async function importAll(data) {
   const db = await openDB();
@@ -186,6 +213,7 @@ export async function importAll(data) {
     for (const r of data.records || []) s.records.put(r);
     for (const b of data.blobs || []) s.blobs.put(b, b.id);
   });
+  notify({ kind: 'all' });
 }
 
 /** Asks the browser to keep this app's storage even when space runs low. */

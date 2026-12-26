@@ -12,6 +12,8 @@ import * as store from '../store.js';
 import { $ } from '../util.js';
 import { security, device, AUTO_LOCK, KINDS, setAutoLock, enrollFaceId, removeFaceId } from '../lock.js';
 import { openPasscodeSheet, openTurnOffSheet } from './lock.js';
+import { cloud } from '../sync.js';
+import { openAccountSheet, openChangePasswordSheet, openSignOutSheet, syncStatusText, syncNowAndTell } from './account.js';
 
 const seg = (name, options, current, label) => `
   <div class="segmented" role="radiogroup" aria-label="${esc(label)}">
@@ -155,6 +157,17 @@ export function render() {
 
       ${group('Decorative Accents', `${toggle('rings', 'Binder rings')}${toggle('pageNumbers', 'Page numbers')}${toggle('dividers', 'Chapter dividers')}`)}
 
+      ${cloud.available ? group('Account and Sync', cloud.signedIn ? `
+        <div class="set-row"><span>Signed in as<br><small class="soft">${esc(cloud.email)}</small></span>
+          ${cloud.needsSignIn ? `<button class="btn small primary" data-action="sign-in-again">Sign In Again</button>` : `<button class="btn small" data-action="sync-now">${icon('repeat', 16)} Sync Now</button>`}</div>
+        <p class="sync-status ${esc(cloud.status)}" role="status">${esc(syncStatusText())}</p>
+        <div class="set-row"><button class="btn small" data-action="change-password">Change Password</button>
+          <button class="btn small danger-outline" data-action="sign-out">Sign Out</button></div>` : `
+        <p class="field-note">Sign in to keep the same notebook on your iPad, phone and any other device.</p>
+        <div class="set-row"><button class="btn small" data-action="sign-in">Sign In</button>
+          <button class="btn small primary" data-action="create-account">Create Account</button></div>`,
+        'Your notebook is locked with your password before it leaves this device, so only you can read it. Each person who uses Chapters of Mine has their own account and notebook.') : ''}
+
       ${group('App Lock', security.enabled ? `
         <div class="set-row"><span>App Lock<br><small class="soft">On, with a ${esc(KINDS[security.kind].name.toLowerCase())}</small></span>
           <button class="btn small" data-action="lock-now">${icon('lock', 16)} Lock Now</button></div>
@@ -170,7 +183,7 @@ export function render() {
         'The lock asks for your passcode or Face ID each time you come back. Your passcode is stored only as a scrambled code that cannot be turned back into the passcode. Backups never include it.')}
 
       ${group('Your Data', `
-        <p class="privacy">${icon('shield', 22)} <span>Everything you write stays on this device. Chapters of Mine has no account and sends nothing anywhere. Your phone and iPad each keep their own separate copy.</span></p>
+        <p class="privacy">${icon('shield', 22)} <span>${cloud.signedIn ? 'Your notebook is on this device and, locked with your password, in your account, so your signed-in devices stay the same.' : 'Everything you write stays on this device until you sign in. Without an account, your phone and iPad each keep their own separate copy.'}</span></p>
         <div class="set-row"><span>Last backup<br><small class="soft">${state.ui.lastBackup ? esc(new Date(state.ui.lastBackup).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })) : 'No backup yet'}</small></span>
           <button class="btn small" data-action="backup">${icon('download', 16)} Make a Backup</button></div>
         <div class="set-row"><span>Restore<br><small class="soft">Bring back everything from a backup file</small></span>
@@ -182,7 +195,7 @@ export function render() {
         ${notificationsSupported() ? `<div class="set-row"><span>Device notifications</span>${Notification.permission === 'granted' ? '<span class="soft">Allowed</span>' : Notification.permission === 'denied' ? '<span class="soft">Turned off in device Settings</span>' : '<button class="btn small" data-action="notify">Allow</button>'}</div>` : ''}`)}
 
       <button class="btn danger-outline" data-action="restore-defaults">Restore Default Appearance</button>
-      <p class="version">Chapters of Mine &middot; Version 1.1 (Vision Board)</p>
+      <p class="version">Chapters of Mine &middot; Version 1.2 (Sign-in and Sync)</p>
     </section>`;
 }
 
@@ -200,6 +213,12 @@ export function bind(root) {
     else if (t.dataset.action === 'lock-on') openPasscodeSheet({ onDone: () => redraw({ keepScroll: true }) });
     else if (t.dataset.action === 'change-pass') openPasscodeSheet({ change: true, onDone: () => redraw({ keepScroll: true }) });
     else if (t.dataset.action === 'lock-off') openTurnOffSheet({ onDone: () => redraw({ keepScroll: true }) });
+    else if (t.dataset.action === 'sign-in') openAccountSheet();
+    else if (t.dataset.action === 'sign-in-again') openAccountSheet({ email: cloud.email });
+    else if (t.dataset.action === 'create-account') openAccountSheet({ create: true });
+    else if (t.dataset.action === 'sync-now') syncNowAndTell();
+    else if (t.dataset.action === 'change-password') openChangePasswordSheet();
+    else if (t.dataset.action === 'sign-out') openSignOutSheet();
     else if (t.dataset.action === 'lock-now') window.dispatchEvent(new Event('chapters:lock'));
     else if (t.dataset.action === 'notify') {
       const r = await askNotificationPermission();

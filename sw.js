@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the device so it opens without internet.
 // Your entries are not here: they live in the app's own storage on the device.
-const VERSION = 'chapters-v1.1.0';
+const VERSION = 'chapters-v1.2.0';
 const SHELL = [
   './',
   'index.html',
@@ -35,6 +35,8 @@ const SHELL = [
   'js/lock.js',
   'js/board.js',
   'js/stickers.js',
+  'js/sync.js',
+  'js/cloud-config.js',
   'js/ui/shell.js',
   'js/ui/home.js',
   'js/ui/featured-ui.js',
@@ -57,6 +59,7 @@ const SHELL = [
   'js/ui/lock.js',
   'js/ui/today.js',
   'js/ui/board.js',
+  'js/ui/account.js',
   'icons/icon-180.png',
   'icons/icon-192.png',
   'icons/icon-512.png',

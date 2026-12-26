@@ -73,3 +73,12 @@ My Lists: a to-do list for each day (optional times, notes, unfinished tasks can
 - Backgrounds (Cream and Gold default, Golden Cork, Ivory Linen, Cream Marble, Blush Silk, Cheetah, Noir and Gold, Espresso Leather), borders (Gold Leaf, Ornate Gold, Double Line, Pearls, Walnut, Cheetah Band, Satin Ribbon, none) and pins (gold, pearl, ruby, washi tape, gold clip, none).
 - Drag to move, corner handles to turn and resize, arrow keys to nudge, Remove with Undo. A Vision Board card can be added to Today.
 - Test: /home/user/tools/vb.js
+
+## Sign-in and sync (1.2)
+
+- Firebase project `chapters-of-mine` (Samaria's Google account, free Spark plan). Config in js/cloud-config.js (not secret). Email/password sign-in through the Identity Toolkit REST API; data in Firestore through its REST API (no SDK, no build step).
+- End-to-end encrypted: a random 256-bit notebook key encrypts every item (AES-GCM, document id as associated data). That key is stored online only after being encrypted with a key derived from the password (PBKDF2-SHA256, 310,000 rounds). Document ids are hashes, so even setting names are hidden.
+- Layout under `users/{uid}/`: `meta/key`, `items/{hash}` (with `t` change time and `u` server time), `chunks/{hash}_{n}` for files in 700 KB pieces. Firestore rules: only the signed-in owner can read or write their own path.
+- Sync: local changes are queued (kv `cloudState`, device only), pushed in batches, and newer changes pulled by server time. Later change wins. Deletions are encrypted tombstones. Restoring a backup makes the online notebook match it. Device-only settings: app lock, sign-in, backup reminders.
+- Signing in on a device with its own entries asks: combine (online settings win, entries are added) or use only the online notebook. Password change re-locks the notebook key; after an email reset, a device that was signed in (or the old password) re-locks it.
+- Tests: /home/user/tools/sync.js against the Firebase emulators (/home/user/fb, needs Java 25: `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 npx firebase emulators:start --only auth,firestore --project demo-chapters`), and /home/user/tools/real.js for one real round trip with a throwaway account that it deletes.
