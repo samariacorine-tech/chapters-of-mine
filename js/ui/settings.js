@@ -166,7 +166,7 @@ export function render() {
         ${notificationsSupported() ? `<div class="set-row"><span>Device notifications</span>${Notification.permission === 'granted' ? '<span class="soft">Allowed</span>' : Notification.permission === 'denied' ? '<span class="soft">Turned off in device Settings</span>' : '<button class="btn small" data-action="notify">Allow</button>'}</div>` : ''}`)}
 
       <button class="btn danger-outline" data-action="restore-defaults">Restore Default Appearance</button>
-      <p class="version">Chapters of Mine &middot; Version 0.3 (Phase 2)</p>
+      <p class="version">Chapters of Mine &middot; Version 0.4 (Phase 3)</p>
     </section>`;
 }
 
@@ -215,8 +215,9 @@ export function bind(root) {
 
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const summaryText = s => {
-  const parts = [count(s.events, 'event', 'events'), count(s.categories, 'category', 'categories')];
-  if (s.files) parts.push(count(s.files, 'attached file', 'attached files'));
+  const parts = [count(s.entries, 'journal entry', 'journal entries'), count(s.events, 'event', 'events'), count(s.categories, 'category', 'categories')];
+  if (s.folders) parts.push(count(s.folders, 'folder', 'folders'));
+  if (s.files) parts.push(count(s.files, 'file', 'files'));
   if (s.studies) parts.push(count(s.studies, 'Bible study', 'Bible studies'));
   return parts.join(', ') + ' and your settings';
 };
@@ -228,7 +229,7 @@ function openBackupSheet() {
       const body = $('.sheet-body', sheet);
       body.innerHTML = `
         <section class="form-group">
-          <p>Your backup holds every event, category, attached file, Bible study and setting on this device.</p>
+          <p>Your backup holds every journal entry, event, file, Bible study and setting on this device.</p>
           <label class="switch-row"><span>Lock with a password</span><input type="checkbox" class="switch" id="bk-lock" checked></label>
           <div id="bk-pw">
             <label class="field"><span>Password</span><input type="password" id="bk-p1" autocomplete="new-password" minlength="4"></label>

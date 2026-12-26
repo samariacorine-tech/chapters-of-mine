@@ -4,6 +4,10 @@ import { sectionIndex, icon } from '../sections.js';
 import { state, render as rerender } from '../state.js';
 import { cal, KINDS, REPEATS, occurrences, colorOf, categoryOf, timeLabel, startLabel, yearsOn, toggleDone } from '../calendar.js';
 import { openEventEditor, openCategoryEditor } from './event-editor.js';
+import { entriesOn } from '../journal.js';
+import { entryCard } from './journal.js';
+import { openEntryEditor } from './entry-editor.js';
+import { journal } from '../journal.js';
 
 const VIEWS = { month: 'Month', week: 'Week', day: 'Day' };
 
@@ -65,6 +69,7 @@ function dayPanel(sel, cats) {
   const iso = localISODate(sel);
   const items = occurrences(sel, sel, { categories: cats });
   const isToday = iso === localISODate();
+  const pages = entriesOn(iso);
   return `
     <section class="day-panel" aria-label="Your day">
       <div class="day-panel-head">
@@ -75,8 +80,10 @@ function dayPanel(sel, cats) {
         <button class="btn small" data-new="${iso}">${icon('plus', 16)} Add</button>
       </div>
       ${items.length ? `<div class="agenda">${items.map(o => agendaItem(o)).join('')}</div>`
-        : `<p class="empty">Nothing planned${isToday ? ' today' : ' for this day'}. Tap Add to plan something.</p>`}
-      <p class="day-note">Journal pages, meals, workouts and wellness notes for this day will gather here as those chapters open.</p>
+        : `<p class="empty">Nothing planned${isToday ? ' today' : ' for this day'}.</p>`}
+      ${pages.length ? `<p class="eyebrow soft">Journal</p><div class="jlist compact">${pages.map(entryCard).join('')}</div>` : ''}
+      <button class="text-btn day-write" data-write="${iso}">${icon('pencil', 16)} ${pages.length ? 'Write another page for this day' : 'Write a journal page for this day'}</button>
+      <p class="day-note">Meals, workouts and wellness notes for this day will gather here as those chapters open.</p>
     </section>`;
 }
 
@@ -244,6 +251,11 @@ export function bind(root) {
     } else if (b.dataset.ev) {
       const ev = cal.events.find(x => x.id === b.dataset.ev);
       if (ev) openEventEditor(ev, b.dataset.date);
+    } else if (b.dataset.write) {
+      openEntryEditor(null, { date: b.dataset.write });
+    } else if (b.dataset.entry) {
+      const entry = journal.entries.find(x => x.id === b.dataset.entry);
+      if (entry) openEntryEditor(entry);
     } else if (b.dataset.new) {
       openEventEditor(null, b.dataset.new);
     } else if (b.dataset.day) {

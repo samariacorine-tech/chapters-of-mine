@@ -9,12 +9,16 @@ import { divider } from './chapter.js';
 import { cal, occurrences, startLabel, colorOf, yearsOn, toggleDone } from '../calendar.js';
 import { openEventEditor } from './event-editor.js';
 import { render as rerender } from '../state.js';
+import { entriesOn, entryTitle, KINDS as JKINDS, MOODS } from '../journal.js';
+import { journal } from '../journal.js';
+import { openEntryEditor } from './entry-editor.js';
+import { localISODate } from '../util.js';
 
 const OVERVIEW = [
   { id: 'appointments', title: "Today's Appointments", icon: 'clock', section: 'calendar' },
   { id: 'reminders', title: 'Important Reminders', icon: 'bell', section: 'calendar' },
   { id: 'special', title: 'Upcoming Special Dates', icon: 'gift', section: 'calendar' },
-  { title: "Today's Journal", icon: 'pencil', detail: "Start today's page: a diary entry, gratitude or a quiet reflection.", section: 'journal' },
+  { id: 'journal', title: "Today's Journal", icon: 'pencil', section: 'journal' },
   { title: 'Wellness Today', icon: 'leaf', detail: 'Mood, energy and cycle notes for today, kept private.', section: 'wellness' },
   { title: 'Workout Schedule', icon: 'dumbbell', detail: "Today's planned routine and your recent progress.", section: 'fitness' },
   { title: 'Nutrition', icon: 'cup', detail: 'Log breakfast, lunch, dinner, snacks and water.', section: 'nutrition' }
@@ -58,6 +62,14 @@ function liveCard(item) {
       const extra = y ? (o.event.kind === 'birthday' ? ` \u00B7 turns ${y}` : ` \u00B7 ${y} years`) : '';
       return line(o, shortDay(o.day, today) + extra);
     }).join(''), more: list.length - 4 };
+  }
+  if (item.id === 'journal') {
+    const pages = entriesOn(localISODate(today));
+    if (!pages.length) return { empty: "Start today's page: a diary entry, gratitude or a quiet reflection.", link: 'journal', add: 'Write' };
+    return { html: pages.slice(0, 4).map(e => `
+      <li class="ov-line" style="--ev:var(--accent)"><i></i>
+        <button class="ov-ev" data-entry="${esc(e.id)}"><span>${esc(entryTitle(e))}</span><small>${MOODS[e.mood] ? MOODS[e.mood].face + ' ' : ''}${esc(JKINDS[e.kind]?.name || '')}</small></button></li>`).join(''),
+      more: pages.length - 4, link: 'journal', add: 'Write' };
   }
   return null;
 }
@@ -132,12 +144,12 @@ export function render() {
           <div class="ov-card live" style="${style}">
             <span class="ov-top">
               <span class="ov-icon">${icon(item.icon, 19)}</span>
-              <button class="text-btn small" data-new-kind="${item.id === 'special' ? 'birthday' : item.id === 'reminders' ? 'reminder' : 'appointment'}" aria-label="Add to ${esc(item.title)}">${icon('plus', 16)}</button>
+              ${item.id === 'journal' ? `<button class="text-btn small" data-write-today aria-label="Write today's page">${icon('plus', 16)}</button>` : `<button class="text-btn small" data-new-kind="${item.id === 'special' ? 'birthday' : item.id === 'reminders' ? 'reminder' : 'appointment'}" aria-label="Add to ${esc(item.title)}">${icon('plus', 16)}</button>`}
             </span>
             <strong>${esc(item.title)}</strong>
             ${live.html ? `<ul class="ov-list">${live.html}</ul>` : `<span class="ov-detail">${esc(live.empty)}</span>`}
             ${live.more > 0 ? `<span class="ov-detail">and ${live.more} more</span>` : ''}
-            <button class="ov-link" data-go="calendar">Open Calendar ${icon('arrow', 16)}</button>
+            <button class="ov-link" data-go="${s.id}">Open ${esc(s.title)} ${icon('arrow', 16)}</button>
           </div>`;
           }
           return `
@@ -166,6 +178,8 @@ export function bind(root) {
     if (!b) return;
     if (b.dataset.done) { await toggleDone(b.dataset.done, b.dataset.date); rerender({ keepScroll: true }); }
     else if (b.dataset.ev) { const ev = cal.events.find(x => x.id === b.dataset.ev); if (ev) openEventEditor(ev, b.dataset.date); }
+    else if (b.dataset.entry) { const en = journal.entries.find(x => x.id === b.dataset.entry); if (en) openEntryEditor(en); }
+    else if (b.hasAttribute('data-write-today')) openEntryEditor(null, {});
     else if (b.dataset.newKind) {
       openEventEditor(null, undefined, b.dataset.newKind);
     }

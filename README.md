@@ -18,9 +18,12 @@ Works in phone browsers, crisper cheetah print, each theme brings its own fonts 
 ## Phase 2 (version 0.3)
 Calendar with month, week and day views; appointments, birthdays, anniversaries, reminders and deadlines; repeating events (daily, weekdays, weekly, every 2 weeks, monthly, yearly, with an optional last date; delete one date or all); color categories with filters; alerts while the app is open, plus "Add to Calendar App" (.ics) for alerts when it is closed; photo and file attachments; reminders you can tick off; live calendar cards on Home. Backups: one `.chapters` file with everything, optionally locked with a password (AES-GCM, PBKDF2-SHA256 310,000 rounds); restore replaces everything in one step.
 
+## Phase 3 (version 0.4)
+My Journal: notebook pages in seven kinds (diary, free writing, guided reflection, gratitude, accomplishment, difficult moment, lesson learned) with guided prompts, mood, lined, dotted, grid or blank paper, favorites, photos and files; search, filter by kind and mood, sort; print or save as PDF (one entry or the filtered list); asks before discarding unsaved writing. My Files: folders and subfolders, import, rename, move, delete (with a summary of what goes and which attachments it affects), search, image thumbnails, viewer for photos, PDFs, text, audio and video, storage use. Any saved file can be attached to events and journal entries. Journal pages appear on Home and in the Calendar's day view.
+
 ## Files
 - `index.html`, `manifest.webmanifest`, `sw.js` (offline copy; bump VERSION on every release)
 - `css/` styles and bundled fonts (SIL Open Font License)
 - `js/themes.js` theme engine, `js/textures.js` drawn cheetah, leather, linen and cover art
-- `js/store.js` on-device storage (settings, records, attachment files), `js/calendar.js` events, categories and repeats, `js/alerts.js` event alerts, `js/ics.js` calendar files, `js/backup.js` backup and restore, `js/state.js` app state, `js/featured.js` featured study
-- `js/ui/` binder shell, Home, Calendar, event editor, featured study card and editor, Settings, chapter pages, dialogs
+- `js/store.js` on-device storage (settings, records, attachment files), `js/calendar.js` events, categories and repeats, `js/alerts.js` event alerts, `js/ics.js` calendar files, `js/backup.js` backup and restore, `js/journal.js` journal entries, `js/files.js` folders and files, `js/print.js` printing, `js/state.js` app state, `js/featured.js` featured study
+- `js/ui/` binder shell, Home, Calendar, event editor, Journal, entry editor, My Files, shared attachments, featured study card and editor, Settings, chapter pages, dialogs

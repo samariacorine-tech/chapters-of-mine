@@ -8,60 +8,26 @@ import { eventToICS } from '../ics.js';
 import { openCalendarFile } from '../backup.js';
 import { openSheet, confirmDialog, toast } from './dialogs.js';
 
-const MAX_FILE = 25 * 1024 * 1024;
-const sizeLabel = n => n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+import { attachmentEditor, openStored } from './attachments.js';
 
-/** Opens an attachment: images and PDFs in a viewer sheet, anything else in a new tab. */
-export async function openAttachment(id) {
-  const entry = await store.getBlob(id);
-  if (!entry) { toast('This file could not be found'); return; }
-  const url = URL.createObjectURL(entry.blob);
-  if (entry.type.startsWith('image/') || entry.type === 'application/pdf') {
-    openSheet({
-      title: entry.name, wide: true,
-      onClose: () => setTimeout(() => URL.revokeObjectURL(url), 1000),
-      build(sheet) {
-        $('.sheet-body', sheet).innerHTML = entry.type === 'application/pdf'
-          ? `<iframe class="viewer-pdf" src="${url}" title="${esc(entry.name)}"></iframe>`
-          : `<img class="viewer-img" src="${url}" alt="${esc(entry.name)}">`;
-      }
-    });
-  } else {
-    window.open(url, '_blank');
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-  }
-}
+/** Kept for older callers. */
+export const openAttachment = openStored;
 
 export function openEventEditor(existing, occurrenceDate, kind = 'appointment') {
   const isNew = !existing;
   let draft = existing ? structuredClone(existing) : newEvent(occurrenceDate || undefined, kind);
   const original = existing ? structuredClone(existing) : null;
-  const added = [];          // files added in this sheet, removed again if it is cancelled
+  const att = attachmentEditor(draft.attachments);
   let saved = false;
-  const thumbs = new Map();  // attachment id -> object URL for image previews
 
   openSheet({
     title: isNew ? 'New Event' : 'Event',
     wide: true,
-    onClose: async () => {
-      thumbs.forEach(u => URL.revokeObjectURL(u));
-      if (!saved) for (const id of added) await store.deleteBlob(id).catch(() => {});
-    },
+    onClose: () => att.dispose(saved),
     build(sheet, close) {
       const body = $('.sheet-body', sheet);
       $('.sheet-head-end', sheet).innerHTML = `<button class="text-btn strong" data-act="save">${isNew ? 'Add' : 'Save'}</button>`;
       const repeating = () => !!(REPEATS[draft.repeat] || {}).freq;
-
-      const loadThumbs = async () => {
-        for (const a of draft.attachments) {
-          if (thumbs.has(a.id) || !a.type.startsWith('image/')) continue;
-          const entry = await store.getBlob(a.id);
-          if (!entry) continue;
-          thumbs.set(a.id, URL.createObjectURL(entry.blob));
-          const img = body.querySelector(`[data-thumb="${a.id}"]`);
-          if (img) img.style.backgroundImage = `url(${thumbs.get(a.id)})`;
-        }
-      };
 
       const draw = () => {
         body.innerHTML = `
@@ -113,19 +79,7 @@ export function openEventEditor(existing, occurrenceDate, kind = 'appointment') 
 
           <section class="form-group">
             <h3>Attachments</h3>
-            ${draft.attachments.length ? `<ul class="attach-list">
-              ${draft.attachments.map(a => `
-                <li>
-                  <button class="attach-open" data-open="${esc(a.id)}">
-                    <span class="attach-thumb" data-thumb="${esc(a.id)}"${thumbs.has(a.id) ? ` style="background-image:url(${thumbs.get(a.id)})"` : ''}>${a.type.startsWith('image/') ? '' : icon('clip', 20)}</span>
-                    <span class="attach-text"><strong>${esc(a.name)}</strong><small>${esc(sizeLabel(a.size))}</small></span>
-                  </button>
-                  <button class="round-btn" data-remove="${esc(a.id)}" aria-label="Remove ${esc(a.name)}">${icon('close', 16)}</button>
-                </li>`).join('')}
-            </ul>` : ''}
-            <label class="btn attach-add">${icon('plus', 16)} Add Photo or File
-              <input id="ev-files" type="file" multiple accept="image/*,application/pdf,.doc,.docx,.txt,.rtf,.pages,.heic" class="sr">
-            </label>
+            ${att.html()}
           </section>
 
           ${repeating() ? '<p class="field-note">Changes apply to every date in this repeating event.</p>' : ''}
@@ -137,7 +91,7 @@ export function openEventEditor(existing, occurrenceDate, kind = 'appointment') 
             ${repeating() && occurrenceDate ? `<button class="btn danger-outline" data-act="skip">${icon('trash', 18)} Delete Only ${esc(parseLocalDate(occurrenceDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</button>` : ''}
             <button class="btn danger-outline" data-act="delete">${icon('trash', 18)} Delete ${repeating() ? 'Every Date' : 'Event'}</button>
           </section>`}`;
-        loadThumbs();
+        att.afterDraw(body);
       };
 
       body.addEventListener('input', e => {
@@ -163,27 +117,15 @@ export function openEventEditor(existing, occurrenceDate, kind = 'appointment') 
         else if (t.id === 'ev-repeat') { draft.repeat = t.value; if (!repeating()) draft.until = null; draw(); }
         else if (t.id === 'ev-until') draft.until = t.value || null;
         else if (t.id === 'ev-alert') { draft.alert = t.value; draw(); }
-        else if (t.id === 'ev-files') {
-          const files = [...t.files];
-          t.value = '';
-          for (const f of files) {
-            if (f.size > MAX_FILE) { toast(`${f.name} is over 25 MB`); continue; }
-            try {
-              const info = await store.putBlob(uid(), f);
-              added.push(info.id);
-              draft.attachments.push(info);
-            } catch (err) {
-              toast('This file could not be saved on this device');
-              console.warn(err);
-            }
-          }
-          draw();
-        }
+        else if (await att.change(e)) draw();
       });
 
       sheet.addEventListener('click', async e => {
         const b = e.target.closest('button');
         if (!b) return;
+        const changed = await att.click(e);
+        if (changed === true) { draw(); return; }
+        if (changed) return;
         if (b.dataset.kind) {
           const wasSpecial = ['birthday', 'anniversary'].includes(draft.kind);
           draft.kind = b.dataset.kind;
@@ -198,22 +140,14 @@ export function openEventEditor(existing, occurrenceDate, kind = 'appointment') 
         } else if (b.dataset.cat !== undefined) {
           draft.categoryId = b.dataset.cat || null;
           sheet.querySelectorAll('[data-cat]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
-        } else if (b.dataset.open) {
-          openAttachment(b.dataset.open);
-        } else if (b.dataset.remove) {
-          const a = draft.attachments.find(x => x.id === b.dataset.remove);
-          const ok = await confirmDialog({ title: 'Remove this attachment?', message: `\u201C${a?.name || 'This file'}\u201D will be removed from this event when you save.`, confirm: 'Remove' });
-          if (ok) { draft.attachments = draft.attachments.filter(x => x.id !== b.dataset.remove); draw(); }
         } else if (b.dataset.act === 'save') {
           if (!draft.date) { toast('Please choose a date'); return; }
           if (!draft.title.trim()) draft.title = KINDS[draft.kind].name;
-          // Files removed in this sheet are deleted for good once the change is saved.
-          const keep = new Set(draft.attachments.map(a => a.id));
+          draft.attachments = att.list;
           try {
             await saveEvent(draft);
             saved = true;
-            for (const a of original?.attachments || []) if (!keep.has(a.id)) await store.deleteBlob(a.id).catch(() => {});
-            for (const id of added) if (!keep.has(id)) await store.deleteBlob(id).catch(() => {});
+            await att.commit();
           } catch (err) {
             console.warn(err);
             toast('This event could not be saved. Please try again.');

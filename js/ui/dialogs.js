@@ -5,7 +5,7 @@ const layer = () => document.getElementById('layer');
 let lastFocus = null;
 
 /** Opens a sheet. Returns a close function. `build(sheetEl, close)` fills it. */
-export function openSheet({ title, label, wide = false, build, onClose }) {
+export function openSheet({ title, label, wide = false, build, onClose, beforeClose }) {
   lastFocus = document.activeElement;
   const wrap = document.createElement('div');
   wrap.className = 'sheet-backdrop';
@@ -29,10 +29,12 @@ export function openSheet({ title, label, wide = false, build, onClose }) {
     onClose?.();
     lastFocus?.focus?.();
   };
-  const onKey = e => { if (e.key === 'Escape' && !layer().querySelector('.confirm-backdrop')) close(); };
+  // Cancel, Escape or a tap outside: ask `beforeClose` first, so unsaved writing is not lost by accident.
+  const tryClose = async () => { if (!beforeClose || (await beforeClose()) !== false) close(); };
+  const onKey = e => { if (e.key === 'Escape' && !layer().querySelector('.confirm-backdrop')) tryClose(); };
   document.addEventListener('keydown', onKey);
   wrap.addEventListener('click', e => {
-    if (e.target === wrap || e.target.closest('[data-sheet="cancel"]')) close();
+    if (e.target === wrap || e.target.closest('[data-sheet="cancel"]')) tryClose();
   });
   build(sheet, close);
   requestAnimationFrame(() => sheet.querySelector('input, select, textarea, button:not([data-sheet])')?.focus({ preventScroll: true }));

@@ -38,6 +38,8 @@ export function summarize(data) {
     events: count('event'),
     categories: count('category'),
     files: (data.blobs || []).length,
+    entries: count('journal'),
+    folders: count('folder'),
     studies: (data.kv?.featuredStudyPast?.length || 0) + (data.kv?.featuredStudy ? 1 : 0)
   };
 }

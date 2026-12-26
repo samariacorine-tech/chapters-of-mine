@@ -7,6 +7,8 @@ import { requestPersistence, get as storeGet } from './store.js';
 import { drawApp, bindShell } from './ui/shell.js';
 import { loadCalendar, cal, startLabel } from './calendar.js';
 import { startAlerts } from './alerts.js';
+import { loadJournal } from './journal.js';
+import { loadFiles } from './files.js';
 import { esc } from './util.js';
 import { icon } from './sections.js';
 
@@ -54,7 +56,7 @@ function draw(opts = {}) {
 async function start() {
   onTheme(applyTheme);
   onRender(draw);
-  await Promise.all([loadPrefs(), featured.load(), loadCalendar()]);
+  await Promise.all([loadPrefs(), featured.load(), loadCalendar(), loadJournal(), loadFiles()]);
   state.ui.installTipHidden = await storeGet('installTipHidden', false);
   state.ui.lastBackup = await storeGet('lastBackup', null);
   applyTheme();

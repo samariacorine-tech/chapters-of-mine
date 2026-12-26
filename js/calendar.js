@@ -94,7 +94,7 @@ export async function saveEvent(e) {
 export async function deleteEvent(id) {
   const e = cal.events.find(x => x.id === id);
   await store.deleteRecord(id);
-  for (const a of e?.attachments || []) await store.deleteBlob(a.id).catch(() => {});
+  for (const a of e?.attachments || []) if (!a.fromFiles) await store.deleteBlob(a.id).catch(() => {});
   cal.events = cal.events.filter(x => x.id !== id);
 }
 
